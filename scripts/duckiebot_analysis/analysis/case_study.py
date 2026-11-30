@@ -122,7 +122,9 @@ class CaseStudyConfig:
 
     @property
     def e1_run(self) -> str:
-        """Pattern of the E1 run."""
+        """Pattern of the E1 run holding both sweeps; when no run matches, the
+        forward and backward sweeps are read from runs of their own (see
+        _e1_traces)."""
         return f"{self.label}_A_sweep_dense_*.parquet"
 
     @property
@@ -178,7 +180,10 @@ class StepResult:
 
 @dataclass(frozen=True)
 class CaseStudy:
-    """Everything the article reports."""
+    """Everything the article reports.
+
+    meta_e1 is the metadata of the run holding the forward E1 sweep.
+    """
 
     e1: Trace
     e1_levels: list[LevelSpeed]
@@ -551,6 +556,35 @@ def _one_trial(traces: dict[str, Trace], prefix: str) -> Trace:
     return traces[found[0]]
 
 
+def _e1_traces(
+    proc: Path, config: CaseStudyConfig
+) -> tuple[Trace, Trace, Path, Path]:
+    """Return the forward and backward E1 sweeps and the run of each.
+
+    The two sweeps are one run (config.e1_run) when one video holds both. A
+    group that recorded each sweep in its own video has two runs, each named
+    after its trial (config.e1_trial and config.e1_trial_neg without the start
+    time); each is then synchronised by its own Pi clock.
+    """
+    if sorted(proc.glob(config.e1_run)):
+        path = _one_run(proc, config.e1_run)
+        traces = load_traces(path)
+        return (
+            _one_trial(traces, config.e1_trial),
+            _one_trial(traces, config.e1_trial_neg),
+            path,
+            path,
+        )
+    path = _one_run(proc, f"{config.e1_trial}*.parquet")
+    neg_path = _one_run(proc, f"{config.e1_trial_neg}*.parquet")
+    return (
+        _one_trial(load_traces(path), config.e1_trial),
+        _one_trial(load_traces(neg_path), config.e1_trial_neg),
+        path,
+        neg_path,
+    )
+
+
 def _pi_logs(
     raw: Path, needed: dict[str, list[str]], motor: str
 ) -> dict[str, PiEvents]:
@@ -604,12 +638,9 @@ def case_study(data_root: Path, config: CaseStudyConfig = ARTICLE) -> CaseStudy:
     """
     proc = data_root / "processed" / config.folder
     raw = data_root / "raw" / config.folder
-    e1_path = _one_run(proc, config.e1_run)
+    e1, neg, e1_path, neg_path = _e1_traces(proc, config)
     e2_path = _one_run(proc, config.e2_run)
     trials = trial_table(proc / "trials.parquet")
-    e1_all = load_traces(e1_path)
-    e1 = _one_trial(e1_all, config.e1_trial)
-    neg = _one_trial(e1_all, config.e1_trial_neg)
     prefix = config.e2_prefix
     e2 = {k: v for k, v in load_traces(e2_path).items() if k.startswith(prefix)}
     if not e2:
@@ -619,11 +650,10 @@ def case_study(data_root: Path, config: CaseStudyConfig = ARTICLE) -> CaseStudy:
             "labelled otherwise (check --label)"
         )
     check_led_sync(trials, [e1.trial, neg.trial, *sorted(e2)])
-    logs = _pi_logs(
-        raw,
-        {e1_path.stem: [e1.trial, neg.trial], e2_path.stem: sorted(e2)},
-        config.channel.removeprefix("motor_"),
-    )
+    needed: dict[str, list[str]] = {e1_path.stem: [e1.trial]}
+    needed.setdefault(neg_path.stem, []).append(neg.trial)
+    needed[e2_path.stem] = sorted(e2)
+    logs = _pi_logs(raw, needed, config.channel.removeprefix("motor_"))
     e2_changes = _e2_changes(logs, e2, trials, config.channel)
     first_cmd = {n: c[0] for n, c in e2_changes.items()}
     for tr in (e1, neg):

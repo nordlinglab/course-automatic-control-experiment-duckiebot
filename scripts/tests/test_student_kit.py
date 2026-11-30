@@ -177,6 +177,24 @@ def _motion_synced_data(root: Path) -> str:
     return e2
 
 
+def test_e1_sweeps_may_be_runs_of_their_own(tmp_path):
+    config = cs.configure("db17-r1-left-m1", "R1-L-m1")
+    e1 = config.e1_trial + "20261114_114525"
+    neg = config.e1_trial_neg + "20261114_114707"
+    fwd_run = tmp_path / f"{config.e1_trial}20261114.parquet"
+    neg_run = tmp_path / f"{config.e1_trial_neg}20261114.parquet"
+    _write_run(fwd_run, [(e1, [0.1])])
+    _write_run(neg_run, [(neg, [-0.1])])
+    got_e1, got_neg, path, got_neg_path = cs._e1_traces(tmp_path, config)
+    assert (got_e1.trial, got_neg.trial) == (e1, neg)
+    assert (path, got_neg_path) == (fwd_run, neg_run)
+    # A run holding both sweeps is used when present.
+    both = tmp_path / "R1-L-m1_A_sweep_dense_20261114.parquet"
+    _write_run(both, [(e1, [0.2]), (neg, [-0.2])])
+    got_e1, got_neg, path, got_neg_path = cs._e1_traces(tmp_path, config)
+    assert path == got_neg_path == both and got_e1.u_cmd[0] == 0.2
+
+
 def test_case_study_needs_led_synchronisation(tmp_path):
     trial = _motion_synced_data(tmp_path)
     with pytest.raises(ValueError, match="LED") as exc:
