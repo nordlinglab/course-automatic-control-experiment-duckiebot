@@ -1,0 +1,303 @@
+% SPDX-FileCopyrightText: 2026 Albert Suteja (鄭興旺), 施怡在, 廖榮吉, 郭廷杰
+% SPDX-License-Identifier: Apache-2.0
+%
+% Technical Report: Group 01
+% !TEX program = lualatex
+% !TeX encoding = UTF-8
+%
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[margin=1.9cm,columnsep=0.6cm]{geometry}
+
+% ============================================================================
+% Compiler detection and font setup
+% ============================================================================
+\usepackage{iftex}
+\ifluatex
+    \usepackage{fontspec}
+    \usepackage[scheme=plain,fontset=none]{ctex}
+    \setCJKmainfont{Noto Serif CJK TC}
+    \setCJKsansfont{Noto Sans CJK TC}
+    \setCJKmonofont{Noto Sans Mono CJK TC}
+\else\ifxetex
+    \usepackage{fontspec}
+    \usepackage{xeCJK}
+    \setCJKmainfont{Noto Serif CJK TC}
+    \setCJKsansfont{Noto Sans CJK TC}
+    \setCJKmonofont{Noto Sans Mono CJK TC}
+\else
+    \usepackage[T1]{fontenc}
+    \usepackage{lmodern}
+\fi\fi
+
+% ============================================================================
+% Common packages
+% ============================================================================
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!70!black,citecolor=green!50!black,urlcolor=blue!70!black]{hyperref}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{csquotes}
+\usepackage{siunitx}
+\sisetup{
+    separate-uncertainty = true,
+    multi-part-units     = single,
+}
+
+\usepackage[backend=biber,style=apa,natbib=true,annotation=false]{biblatex}
+\addbibresource{references.bib}
+
+\graphicspath{{figures/}}
+
+\hypersetup{
+    pdftitle={Identification of DC Motor Wheel Dynamics and Non-Linearities on a Duckiebot DB17},
+    pdfauthor={Albert Suteja (鄭興旺), 施怡在, 廖榮吉, 郭廷杰},
+}
+
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage[style=iso]{datetime2}
+
+\input{results.tex}
+
+% ============================================================================
+% Document metadata
+% ============================================================================
+\title{Identification of DC Motor Wheel Dynamics and Non-Linearities on a Duckiebot DB17}
+
+\author{%
+  Albert Suteja (鄭興旺)\\ \small Student ID E14135340
+  \and
+  施怡在\\ \small Student ID E14127038
+  \and
+  廖榮吉\\ \small Student ID E14135316
+  \and
+  郭廷杰\\ \small Student ID E14135324}
+
+\date{\small Group 01, Automatic Control Laboratory \\
+  \small Duckiebot DB17 Experiment 2 \\[1ex]
+  \today}
+
+% ============================================================================
+% Document content
+% ============================================================================
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Physical DC motor wheel drives deviate from linear time-invariant models because of friction dead zones, operating-point-dependent dynamics, and directional hysteresis. We measured the wheel angular velocity of a Duckiebot DB17 (Robot R2, left wheel motor m3) under pulse-width modulation (PWM) duty commands using 240 frames per second smartphone video synchronized with Raspberry Pi logs via a green LED. In the quasi-static duty sweep, static friction keeps the wheel stationary below a start threshold of $u = \StartDuty$, where speed jumps to $\SpeedAtStart$\,\unit{\radian\per\second}, whereas kinetic friction sustains rotation down to a stop threshold of $u = \StopDuty$. Stepping from rest to $u = 0.6$ yields a nominal first-order gain of $G = \UpSixGain$\,\unit{\radian\per\second} and time constant $\tau = \UpSixTau$\,\unit{\milli\second} (rise time $t_r = \UpSixRise$\,\unit{\milli\second}). Stepping from $u = 0.6$ to $u = 1.0$ reduces gain by $\GainDrop$\,\% to $G = \UpTenGain$\,\unit{\radian\per\second} and shortens the time constant by a factor of $\TauRatio$ to $\tau = \UpTenTau$\,\unit{\milli\second}. Deceleration from $u = 0.6$ to rest is $\StartStopRatio$ times faster in time constant than spin-up, whereas stepping down from $u = 1.0$ to $0.6$ is $\DownUpRatio$ times slower than stepping up. Because a single linear model fails across duty regimes and directions, closed-loop feedback with dead-band compensation is required.
+\end{abstract}
+
+\noindent\textbf{Keywords:} automatic control; DC motor identification; dead zone; hysteresis; Duckiebot; first-order model
+
+\tableofcontents
+
+% ----------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:introduction}
+
+Standard introductory control theory models permanent-magnet DC motors as linear time-invariant (LTI) first-order systems connecting voltage duty cycle to angular velocity. On physical mobile robots such as the Duckiebot DB17, real mechanical and electrical effects—including static Coulomb friction, motor driver quantization, nonlinear back-electromotive force (back-EMF) damping, and asymmetric braking—violate linear predictions.
+
+The objective of this experiment is to characterize the wheel velocity response of a Duckiebot DB17 motor across small-duty, nominal, and high-duty regimes, and to test three predictions of a nominal linear model: (P1) any nonzero input produces proportional motion $\omega = Gu$, (P2) gain $G$ and time constant $\tau$ remain invariant across operating points, and (P3) step-down dynamics mirror step-up dynamics. \Cref{sec:theory} states the first-order and friction models, \cref{sec:method} describes the hardware setup and video processing pipeline, \cref{sec:results} presents the measured responses and parameter tables, \cref{sec:discussion} evaluates predictions P1--P3 alongside experimental data-quality limitations, and \cref{sec:conclusions} summarizes the findings.
+
+% ----------------------------------------------------------------------------
+\section{Theory}
+\label{sec:theory}
+
+In linear control theory, wheel angular velocity $\omega(t)$ in response to a normalized PWM duty cycle $u(t) \in [-1, 1]$ is modeled by a first-order transfer function with static gain $G$, time constant $\tau$, and transport delay $\theta$:
+\begin{equation}
+  \frac{\Omega(s)}{U(s)} = \frac{G e^{-\theta s}}{\tau s + 1}.
+  \label{eq:fopdt}
+\end{equation}
+For a step change of amplitude $\Delta u$ applied at $t = t_0$, the velocity response for $t \ge t_0 + \theta$ is
+\begin{equation}
+  \omega(t) = \omega(0) + G \Delta u \left(1 - e^{-(t - t_0 - \theta)/\tau}\right),
+  \label{eq:step-response}
+\end{equation}
+where $\omega(0)$ is the initial angular velocity. The nominal model without delay sets $\theta = 0$.
+
+In real geared DC motors, static friction (stiction) prevents motion until $|u| \ge u_\mathrm{start}$, creating a dead zone. Once moving, friction drops to the lower kinetic friction level, so motion persists down to a lower stop duty $|u| \le u_\mathrm{stop} < u_\mathrm{start}$, creating static hysteresis. During deceleration toward rest, friction opposes wheel rotation and assists braking, shortening the time constant compared to acceleration.
+
+% ----------------------------------------------------------------------------
+\section{Method}
+\label{sec:method}
+
+\subsection{Experimental setup}
+\label{sec:setup}
+
+We tested Robot R2 (Duckiebot DB17, left wheel, motor m3) mounted on a stand so the wheel spun freely in air without floor load. \Cref{tab:setup} summarizes the hardware and recording parameters. Motor commands were generated by \texttt{motor\_trial.py} on a Raspberry Pi driving an Adafruit PCA9685 PWM Motor HAT (channel M2) at \qty{1600}{\hertz}. A smartphone camera filmed the yellow wheel, blue tape marker, wheel hub, and green GPIO21 synchronization LED at 240 frames per second ($1920 \times 1080$ pixels).
+
+Two experiments were recorded on 2026-11-18:
+\begin{itemize}
+  \item \textbf{Experiment E1 (\texttt{A-dense}):} Forward and backward quasi-static duty-cycle sweeps from $u = 0.10$ to $0.36$ and back down to $0.10$ in steps of $0.02$ (\qty{2}{\second} per level).
+  \item \textbf{Experiment E2 (\texttt{C}):} Three repetitions of step commands between $u = 0 \to 0.6 \to 1.0 \to 0.6 \to 0$ (\qty{2}{\second} hold per level).
+\end{itemize}
+Manual measurements (\texttt{manual/measurements.csv}) were not taken for this motor setup, as documented in \texttt{manual/README.md}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experimental setup and recording settings for Duckiebot DB17 (folder \texttt{db17-r2-left-m3}).}
+  \label{tab:setup}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Item & Value & Notes \\
+    \midrule
+    Robot & DB17 R2 & Left wheel, motor m3 \\
+    Motor driver & PCA9685 HAT & Channel M2, \qty{1600}{\hertz} PWM \\
+    Camera & Smartphone & 240 frames/s, $1920 \times 1080$ \\
+    Wheel marker & Blue tape & Tracked relative to hub \\
+    Sync source & Green LED & GPIO21, flashed at steps \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Data analysis}
+\label{sec:analysis}
+
+The raw videos and Raspberry Pi event logs in \texttt{data/raw/db17-r2-left-m3/} were processed using the repository pipeline (\texttt{scripts/track\_video.py}, \texttt{scripts/process\_raw.py}, \texttt{scripts/quality\_report.py}, and \texttt{scripts/plot\_case\_study\_csme2026.py}). Optical marker tracking extracted marker and hub centroids per frame to compute wheel angle $\theta(t)$, which was unwrapped, calibrated for harmonic distortion ($k = \KEOne$ in E1, $k = \KETwo$ in E2), and differentiated using moving-window polynomial fits to obtain angular velocity $\omega(t)$.
+
+For Experiment E2, the Pi clock aligned cleanly via LED transitions (\texttt{log+led}, timing uncertainty $\TimingSd$\,\unit{\milli\second}). For Experiment E1, because the LED was dim in the video and missed during the forward sweep, alignment was refined using the 12 detected backward-sweep LED edges on the shared Pi clock ($a = \qty{19.005}{\second}$, $\sigma_\tau = \qty{26.5}{\milli\second}$). All reported numbers are imported directly from \texttt{results.tex}.
+
+% ----------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{Resting sensor noise and motion threshold}
+\label{sec:res-noise}
+
+Because optical marker tracking produces quantization and finite-difference noise even when stationary, we established a minimum velocity threshold $\omega_{\min}$ from the resting intervals (\cref{fig:rest-noise}). Across $\RestFrames$ resting frames, measured speed fluctuates around zero with a standard deviation of $\RestSd$\,\unit{\radian\per\second} and a maximum single-frame spike of $\RestMax$\,\unit{\radian\per\second}. Setting $\omega_{\min} = \OmegaMin$\,\unit{\radian\per\second} places 99\,\% of resting frames within $|\omega| \le \omega_{\min}$, leaving only $\RestShare$\,\% ($\RestBeyond$ of $\RestFrames$ frames) above the cutoff. This threshold cleanly separates stationary duty levels (maximum level mean $\RestLevelMax$\,\unit{\radian\per\second}) from genuine turning states (minimum turning level mean $\TurnLevelMin$\,\unit{\radian\per\second}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig-rest-noise.pdf}
+  \caption{Distribution of measured angular velocity $\omega$ across $\RestFrames$ resting frames (top) and exceedance curve defining the 99th-percentile threshold $\omega_{\min} = \OmegaMin$\,\unit{\radian\per\second} (bottom).}
+  \label{fig:rest-noise}
+\end{figure}
+
+\subsection{Small-duty dead zone and static hysteresis (E1)}
+\label{sec:res-small}
+
+During the quasi-static duty sweep (\cref{fig:small-duty}), the motor exhibits a clear dead zone and static hysteresis rather than following $\omega = Gu$ ($G = \UpSixGain$\,\unit{\radian\per\second}). Raising duty from rest keeps the wheel stationary up to $u = 0.30$ (e.g., at $u = 0.20$, measured speed is $\SpeedAtTwo$\,\unit{\radian\per\second} vs.\ the linear prediction of $\PredTwo$\,\unit{\radian\per\second}). Rotation starts abruptly at $u_\mathrm{start} = \StartDuty$, jumping immediately to $\SpeedAtStart$\,\unit{\radian\per\second}. When duty is subsequently lowered, rotation persists below the start threshold and stops only at $u_\mathrm{stop} = \StopDuty$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig-small-duty.pdf}
+  \caption{Quasi-static duty-cycle sweep (Experiment E1) showing the dead zone below $u_\mathrm{start} = \StartDuty$ and sustained rotation down to $u_\mathrm{stop} = \StopDuty$.}
+  \label{fig:small-duty}
+\end{figure}
+
+\subsection{Step 0 to 0.6 and first-order modeling (E2)}
+\label{sec:res-step06}
+
+Stepping from rest ($u = 0$) to $u = 0.6$ accelerates the wheel from $\UpSixInitial$\,\unit{\radian\per\second} to $\UpSixFinal$\,\unit{\radian\per\second} (\cref{fig:step-06}). Fitting \cref{eq:step-response} with $\theta = 0$ yields static gain $G = \UpSixGain$\,\unit{\radian\per\second}, time constant $\tau = \UpSixTau$\,\unit{\milli\second}, model settling time $4.6\tau = \UpSixSettleModel$\,\unit{\milli\second}, and measured 10--90\,\% rise time $t_r = \UpSixRise$\,\unit{\milli\second}. Fitting with free dead time $\theta$ gives nearly identical values ($G = \UpSixGainD$\,\unit{\radian\per\second}, $\tau = \UpSixTauD$\,\unit{\milli\second}, $\theta = \UpSixDelayD$\,\unit{\milli\second}) and the same relative fit error ($\UpSixRms$\,\% of step change), indicating no statistically significant transport delay. Periodic oscillations remain in the residuals due to optical tracking ripple (SD = $\RippleSd$\,\unit{\radian\per\second}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig-step-06.pdf}
+  \caption{Measured step response from $u = 0$ to $0.6$ across three repetitions with the fitted first-order model ($G = \UpSixGain$\,\unit{\radian\per\second}, $\tau = \UpSixTau$\,\unit{\milli\second}) and residuals.}
+  \label{fig:step-06}
+\end{figure}
+
+\subsection{Step 0.6 to 1.0 and gain compression (E2)}
+\label{sec:res-step10}
+
+Stepping from $u = 0.6$ to full duty $u = 1.0$ raises velocity from $\UpTenInitial$\,\unit{\radian\per\second} to $\UpTenFinal$\,\unit{\radian\per\second}, falling short of the $\PredOne$\,\unit{\radian\per\second} predicted by extrapolating the $0 \to 0.6$ linear model (\cref{fig:step-10}). Local static gain drops by $\GainDrop$\,\% to $G = \UpTenGain$\,\unit{\radian\per\second}, while the transient speeds up by a factor of $\TauRatio$ to $\tau = \UpTenTau$\,\unit{\milli\second} ($t_r = \UpTenRise$\,\unit{\milli\second}), accompanied by $\UpTenOvershoot$\,\% overshoot and high tracking-noise scatter (noise RMS = $\UpTenNoiseRms$\,\% of the $\qty{8.0}{\radian\per\second}$ step).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig-step-10.pdf}
+  \caption{Step response from $u = 0.6$ to $1.0$ compared against both a local first-order fit with dead time and the extrapolated $0 \to 0.6$ model.}
+  \label{fig:step-10}
+\end{figure}
+
+\subsection{Step 1.0 to 0.6 and 0.6 to 0 deceleration (E2)}
+\label{sec:res-hysteresis}
+
+Deceleration dynamics depend strongly on operating direction (\cref{fig:hysteresis}). When stepping down from $u = 0.6$ to $0$, the wheel stops from $\DownZeroInitial$\,\unit{\radian\per\second} with $t_r = \DownZeroRise$\,\unit{\milli\second} and $\tau = \DownZeroTauD$\,\unit{\milli\second} (from the dead-time fit; the un-delayed fit gives $\DownZeroTau$\,\unit{\milli\second} due to short-transient noise). Spin-down is $\StartStopRatio$ times faster in time constant (and $3.2\times$ faster in rise time) than spin-up from $0 \to 0.6$. Conversely, stepping down from $u = 1.0$ to $0.6$ ($\DownSixInitial \to \DownSixFinal$\,\unit{\radian\per\second}) yields $\tau = \DownSixTau$\,\unit{\milli\second} ($\DownSixTauD$\,\unit{\milli\second} with dead time) and $t_r = \DownSixRise$\,\unit{\milli\second}, which is $\DownUpRatio$ times slower than the $0.6 \to 1.0$ step-up. \Cref{tab:e2-summary} summarizes all four steps.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig-hysteresis.pdf}
+  \caption{Static hysteresis in Experiment E1 (a) and mirrored step-up vs.\ step-down comparison in Experiment E2 (b).}
+  \label{fig:hysteresis}
+\end{figure}
+
+\begin{table*}[htbp]
+  \centering
+  \caption{Summary of identified first-order parameters ($G$, $\tau$ without delay; $\theta$ with dead time) and step metrics across Experiment E2 for Robot R2, left wheel motor m3.}
+  \label{tab:e2-summary}
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    Step & $G$ (\unit{\radian\per\second}) & $\tau$ (\unit{\milli\second}) & $\theta$ (\unit{\milli\second}) & $t_r$ (\unit{\milli\second}) & $4.6\tau$ (\unit{\milli\second}) & $M_p$ (\%) & RMS / Noise (\%) \\
+    \midrule
+    $0 \to 0.6$   & $\UpSixGain$   & $\UpSixTau$   & $\UpSixDelayD$   & \UpSixRise   & \UpSixSettleModel   & \UpSixOvershoot  & \UpSixRms{} / \UpSixNoiseRms \\
+    $0.6 \to 1.0$ & $\UpTenGain$   & $\UpTenTau$   & $\UpTenDelayD$   & \UpTenRise   & \UpTenSettleModel   & \UpTenOvershoot  & \UpTenRms{} / \UpTenNoiseRms \\
+    $1.0 \to 0.6$ & $\DownSixGain$ & $\DownSixTau$ & $\DownSixDelayD$ & \DownSixRise & \DownSixSettleModel & --               & \DownSixRms{} / \DownSixNoiseRms \\
+    $0.6 \to 0$   & $\DownZeroGain$& $\DownZeroTau$& $\DownZeroDelayD$& \DownZeroRise& \DownZeroSettleModel& --               & \DownZeroRms{} / \DownZeroNoiseRms \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+% ----------------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Evaluation of linear model predictions P1--P3}
+\label{sec:disc-predictions}
+
+\Cref{tab:p123} compares our motor (\texttt{R2-L-m3}) with the published reference motor (\texttt{m5}) across predictions P1--P3.
+
+\begin{table*}[htbp]
+  \centering
+  \caption{Comparison of linear model predictions (P1--P3) against our measurements (\texttt{R2-L-m3}) and the article motor (\texttt{m5}).}
+  \label{tab:p123}
+  \begin{tabular}{@{}p{0.05\linewidth}p{0.23\linewidth}p{0.28\linewidth}p{0.18\linewidth}p{0.18\linewidth}@{}}
+    \toprule
+    & Linear prediction & Our motor (\texttt{R2-L-m3}) & Article (\texttt{m5}) & Likely physical cause \\
+    \midrule
+    P1 & Any $u \neq 0$ turns wheel ($\omega = Gu$) & Dead zone until $u = \StartDuty$ ($\SpeedAtStart$\,\unit{\radian\per\second}); stops at $u = \StopDuty$ & Starts at $0.34$, stops at $0.22$ & Static vs.\ kinetic Coulomb friction \\
+    P2 & Constant $G, \tau$ across $u$ & $G$: $27.4 \to 22.4$\,\unit{\radian\per\second} ($-\GainDrop$\,\%); $\tau$: $220.5 \to 89.0$\,\unit{\milli\second} ($2.5\times$) & $G$ drops $28$\,\%; $\tau$ $2.8\times$ faster & Back-EMF saturation and nonlinear damping \\
+    P3 & Step-down mirrors step-up & $0.6 \to 0$ is $\StartStopRatio\times$ faster; $1.0 \to 0.6$ is $\DownUpRatio\times$ slower & $3.5\times$ faster to $0$; $3.3\times$ slower to $0.6$ & Friction aids braking; nonlinear drag \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\textbf{P1 (Dead Zone):} Contrary to $\omega = Gu$, static friction blocks rotation until $u = \StartDuty$, whereas lower kinetic friction allows spinning down to $u = \StopDuty$. This matches the published motor ($u_\mathrm{start} = 0.34$, $u_\mathrm{stop} = 0.22$) within one sweep step ($0.02$).
+
+\textbf{P2 (Operating-Point Dependence):} Gain drops by $\GainDrop$\,\% and $\tau$ decreases $2.5\times$ from $0 \to 0.6$ to $0.6 \to 1.0$, matching the same trend in the article motor ($28$\,\% gain drop, $2.8\times$ faster $\tau$) with slightly lower saturation, reflecting individual motor and supply tolerances.
+
+\textbf{P3 (Directional Asymmetry):} Friction assists braking when stepping $0.6 \to 0$, making deceleration $\StartStopRatio\times$ faster than acceleration (article: $3.5\times$), whereas stepping $1.0 \to 0.6$ is $\DownUpRatio\times$ slower than $0.6 \to 1.0$ (article: $3.3\times$). Consequently, an open-loop LTI controller fails at low duty and suffers poor damping at high duty; closed-loop integral feedback with dead-band compensation is necessary.
+
+\subsection{Experimental limitations, data quality, and team decision}
+\label{sec:disc-limitations}
+
+In addition to structural limitations of the protocol (delays below one frame interval of \qty{4.2}{\milli\second} are unresolved, the wheel spins in air without robot load, and only one motor mounting was tested), our team elected to analyze the existing recordings without re-recording. Four data-quality warnings identified during review must be considered when interpreting our values:
+\begin{enumerate}
+  \item \textbf{Dim / Low-Contrast Sync LED in A-dense Sweeps (E1):} The green GPIO21 sync LED was not bright enough relative to ambient room lighting and camera exposure (peak LED block intensity varied by $\sim 139$ counts in E1 vs.\ $\sim 209$ counts in E2). Consequently, no LED edges were detected in the forward sweep and only 12 edges matched in the backward sweep, yielding an LED timing uncertainty of \qty{27}{\milli\second} (above the \qty{10}{\milli\second} limit) and a $\sim\qty{23}{\second}$ discrepancy between trial-level LED and run-level motion alignments. Therefore, the E1 dead-zone thresholds ($u_\mathrm{start} = \StartDuty$, $u_\mathrm{stop} = \StopDuty$) and sweep-derived characteristics carry synchronization uncertainty.
+  \item \textbf{Missing Usable Frames in Experiment C (\texttt{rep02} and \texttt{rep03}):} While \texttt{rep01} achieved 100\,\% usable frames, \texttt{rep02} (78.3\,\%) and \texttt{rep03} (79.9\,\%) fell below the 90\,\% usable-frame threshold due to lighting glare and motion-blur marker dropouts at high speed (plus $\pm 1$-frame I2C command jitter in \texttt{rep02}). Roughly 20\,\% missing frames introduce gaps and outliers in $\omega(t)$, biasing multi-repetition averages and underestimating uncertainty; only \texttt{rep01} is free of usable-frame warnings.
+  \item \textbf{High Angle Scatter Across All Trials ($k = 6.5\text{--}10.3$):} Modest contrast between the blue tape marker and yellow wheel, uneven room lighting, and minor camera focus or phone-mount instability caused steady-state angle scatter $k = 6.47$--$10.3$ times pixel-based uncertainty (exceeding the article's $k \approx 1.00$--$1.05$ and pushing $\omega_{\min}$ to $\OmegaMin$\,\unit{\radian\per\second} vs.\ $0.12$\,\unit{\radian\per\second} in the article). This tracking noise propagates into numerical differentiation, inflating fit residuals (e.g., $\UpTenNoiseRms$\,\% noise RMS at $0.6 \to 1.0$) and widening parameter error bars (e.g., $\tau = \DownZeroTau$\,\unit{\milli\second} in the un-delayed deceleration fit).
+  \item \textbf{Omission of Manual Measurements:} Manual measurements (\texttt{manual/measurements.csv}) were not recorded (as noted in \texttt{manual/README.md}), so linear ground speed and slip cannot be derived, though stand-mode angular quantities in \unit{\radian\per\second} remain valid.
+\end{enumerate}
+
+% ----------------------------------------------------------------------------
+\section{Conclusions}
+\label{sec:conclusions}
+
+We identified the wheel dynamics of Duckiebot DB17 R2 (left motor m3) across duty cycles from $u = 0.10$ to $1.0$. The motor exhibits a friction dead zone ($u_\mathrm{start} = \StartDuty$, $u_\mathrm{stop} = \StopDuty$), an $\GainDrop$\,\% gain reduction and $2.5\times$ speedup in $\tau$ between nominal ($0 \to 0.6$) and high-duty ($0.6 \to 1.0$) steps, and directional asymmetry between acceleration and braking ($\StartStopRatio\times$ faster spin-down to rest, $\DownUpRatio\times$ slower step-down to $0.6$). Although dim sync LED contrast in E1, frame dropouts in E2 \texttt{rep02}/\texttt{rep03}, and elevated angle scatter ($k = 6.5$--$10.3$) increase uncertainty in our estimates, the qualitative breakdown of all three linear-model predictions is clear and consistent with the published reference motor. Practical velocity control therefore requires closed-loop feedback and friction compensation.
+
+% ----------------------------------------------------------------------------
+\section*{Contributions}
+\label{sec:contributions}
+
+\begin{itemize}
+  \item Albert Suteja (鄭興旺, E14135340): Formal analysis (lead), Software, Data curation, Writing -- original draft (lead).
+  \item 施怡在 (E14127038): Investigation (lead), Methodology, Writing -- review \& editing.
+  \item 廖榮吉 (E14135316): Investigation (supporting), Visualization, Validation.
+  \item 郭廷杰 (E14135324): Project administration, Investigation (supporting), Writing -- review \& editing.
+\end{itemize}
+
+\printbibliography
+
+\end{document}
