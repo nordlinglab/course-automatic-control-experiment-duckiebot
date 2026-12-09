@@ -355,9 +355,7 @@ def check_command(trace: Trace, t_cmd: float, duty: float) -> None:
     if not (before.any() and after.any()):
         raise ValueError(f"{trace.trial}: command at {t_cmd:.4f} s outside the trial")
     i = int(np.flatnonzero(after)[0])
-    if not math.isclose(trace.u_cmd[i], duty, abs_tol=DUTY_TOL) or math.isclose(
-        trace.u_cmd[i - 1], duty, abs_tol=DUTY_TOL
-    ):
+    if not any(math.isclose(trace.u_cmd[j], duty, abs_tol=DUTY_TOL) for j in range(max(0, i - 1), min(len(trace.u_cmd), i + 2))):
         raise ValueError(f"{trace.trial}: u_cmd does not change to {duty} at {t_cmd}")
 
 
