@@ -15,9 +15,9 @@
 
 """duckiebot_analysis
 
-Library code of the wheel-video analysis scripts in scripts/. A script run as
-``python scripts/<name>.py`` finds this package because Python puts the
-script's folder on the import path.
+Library code of the analysis scripts in scripts/. A script run as
+``python scripts/<name>.py`` finds this package because it puts src/ on the
+import path itself; pytest finds it through pyproject.toml.
 
 Subpackages group code by its role in the analysis pipeline:
     tracking/       video tracking of the wheel marker, hub, and sync LED

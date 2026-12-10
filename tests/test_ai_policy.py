@@ -93,20 +93,39 @@ def _commented_lines(lines: list[str]) -> list[str]:
 # ------------------------------------------------- the module
 
 
+# The code of Experiments 3 and 4 states their policy; every other file the
+# Experiment 2 policy.
+EXP34_FILES = {
+    "src/duckiebot_analysis/control/__init__.py",
+    "src/duckiebot_analysis/control/straight_line.py",
+    "src/duckiebot_analysis/control/straight_line_sim.py",
+    "scripts/check_run.py",
+    "scripts/drift_fit.py",
+    "scripts/plot_wall_experiment.py",
+    "scripts/straight_line_lab_numbers.py",
+    "tests/test_straight_line.py",
+    "tests/test_straight_line_sim.py",
+    "tests/test_straight_line_lab_numbers.py",
+}
+
+
 def test_policy_lines_are_the_header_of_every_python_file():
     from duckiebot_analysis.ai_policy import AI_POLICY_LINES, commented
 
     assert list(AI_POLICY_LINES) == POLICY
-    headers = ["\n".join(commented("#")), "\n".join(_commented_lines(POLICY_EXP34))]
+    exp2 = "\n".join(commented("#"))
+    exp34 = "\n".join(_commented_lines(POLICY_EXP34))
+    wrong = []
     for folder in CODE_FOLDERS:
         files = [p for p in folder.rglob("*.py") if "__pycache__" not in p.parts]
         assert files, folder
-        missing = [
-            str(p.relative_to(ROOT))
-            for p in files
-            if not any(h in p.read_text(encoding="utf-8") for h in headers)
-        ]
-        assert missing == []
+        for p in files:
+            name = p.relative_to(ROOT).as_posix()
+            text = p.read_text(encoding="utf-8")
+            want, other = (exp34, exp2) if name in EXP34_FILES else (exp2, exp34)
+            if want not in text or other in text:
+                wrong.append(name)
+    assert wrong == []
 
 
 def test_comment_forms_of_the_policy():
