@@ -3,6 +3,9 @@
 Do these steps **once per robot, before the first session**.
 The experiment READMEs ([exp3/README.md](exp3/README.md), [exp4/README.md](exp4/README.md)) assume all of it is done and contain only the experiment commands.
 
+Course policy on AI use: as in the [task description](../doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine/lab-experiment3-4-instructions.md).
+Ask about one step at a time, and do each step yourself.
+
 Platform: Duckiebot DB17 (Raspberry Pi 3B, Raspberry Pi OS Lite "Trixie", Adafruit motor HAT).
 
 ## Placeholders
