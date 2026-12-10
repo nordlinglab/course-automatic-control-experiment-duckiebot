@@ -32,7 +32,7 @@ marks, and give it with --speed-mps.
   python scripts/drift_fit.py <run folder> --speed-mps 0.38 --wheelbase-m 0.10 \\
       --sensor-ahead-m 0.05
   python scripts/drift_fit.py <folder1> <folder2> ... --speed-mps 0.38 \\
-      --out build/figures/drift_R6.pdf
+      --out results/figures/drift_R6.pdf
 
 where each run folder is data/raw/db17-<robot>-both-<left motor>-<right motor>/<run>.
 
@@ -53,6 +53,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+
+# Anchored at the repository root, so that a run from another folder never
+# writes into that folder, such as data/raw/; the report includes the figures
+# from results/figures/.
+FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
 
 
 def load(
@@ -119,8 +124,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--out",
         type=Path,
-        default=Path("build/figures/drift_fit.pdf"),
-        help="figure file",
+        default=FIGURES_DIR / "drift_fit.pdf",
+        help="figure file (default: results/figures/drift_fit.pdf)",
     )
     a = p.parse_args(argv)
     runs = []
@@ -175,7 +180,6 @@ def main(argv: list[str] | None = None) -> int:
     ax.legend(fontsize=7)
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(a.out)
     print(f"wrote {a.out}")

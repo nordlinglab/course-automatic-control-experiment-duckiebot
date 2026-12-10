@@ -521,7 +521,8 @@ from duckiebot_analysis.data.layout import (  # noqa: E402
     motor_ids,
 )
 
-# No example database, so that a test run writes nothing outside scripts/.
+# No example database, so that a test run writes nothing outside src/,
+# scripts/ and tests/.
 # No time limit per example: the first example may import Matplotlib and
 # build its font cache.
 _PROPERTY = settings(database=None, max_examples=300, deadline=None)
@@ -806,6 +807,22 @@ def test_quality_report_reports_a_bad_runs_csv_in_its_own_folder(quality_root, c
     assert "R6-R-m10_C_b060p040_x" in good and "delete" not in good
     err = capsys.readouterr().err
     assert "db17-r5-left-m9" in err and "Traceback" not in err
+
+
+def test_quality_report_skips_a_folder_without_setup_toml(quality_root, capsys):
+    # Experiments 3 and 4 put both-wheel runs in data/raw/db17-<robot>-both-
+    # <left>-<right>/<run>/, which is a motor-folder name but holds no
+    # setup.toml; the Experiment 2 report must leave such a folder alone.
+    root, _ = quality_root
+    wall = root / "raw" / "db17-r6-both-m11-m12"
+    (wall / "R6_T1_run01_20261210").mkdir(parents=True)
+    (wall / "R6_T1_run01_20261210" / "run.csv").write_text("t,d\n", "utf-8")
+    assert _quality_report(root) == 0
+    assert not (wall / "quality.md").exists()
+    assert (root / "raw" / "db17-r6-right-m10" / "quality.md").is_file()
+    err = capsys.readouterr().err
+    assert "db17-r6-both-m11-m12" in err and "skipped" in err
+    assert "cannot be assessed" not in err.split("db17-r6-both-m11-m12")[1][:80]
 
 
 def test_quality_report_fails_only_when_a_named_folder_is_bad(quality_root):
@@ -1494,17 +1511,41 @@ def test_result_in_a_heading_with_hyperref_compiles(tmp_path):
     assert "removing `\\pm'" in log
 
 
-def test_default_macro_file_is_named_by_side_and_motor(tmp_path):
+def test_default_macro_file_is_named_by_side_and_motor(tmp_path, monkeypatch):
     import plot_case_study_csme2026 as script
     from synthetic_case_study import write_case_study_data
 
+    # The default goes to results/tables/ of the repository; a test writes
+    # into its own folder instead.
     data, figures = tmp_path / "data", tmp_path / "figures"
+    tables = tmp_path / "results" / "tables"
+    monkeypatch.setattr(script, "TABLES_DIR", tables)
     write_case_study_data(data, "db17-r5-right-m10", "R5-R-m10")
     argv = ["--data", str(data), "--folder", "db17-r5-right-m10"]
     argv += ["--figures", str(figures), "--figure", "small-duty"]
     assert script.main(argv) == 0
-    assert (figures / "results-right-m10.tex").is_file()
+    assert (tables / "results-right-m10.tex").is_file()
+    assert not (figures / "results-right-m10.tex").exists()
     assert not (figures / "results.tex").exists()
+
+
+def test_default_output_folders_are_results_at_the_repository_root():
+    import plot_case_study_csme2026 as script
+
+    root = Path(script.__file__).resolve().parents[1]
+    assert script.TABLES_DIR == root / "results" / "tables"
+    assert script.parse_args([]).figures == (
+        root / "results" / "figures" / "case_study_csme2026"
+    )
+
+
+@pytest.mark.parametrize("name", ["check_run", "drift_fit", "plot_wall_experiment"])
+def test_straight_line_figures_default_to_results_at_the_repository_root(name):
+    import importlib
+
+    module = importlib.import_module(name)
+    root = Path(module.__file__).resolve().parents[1]
+    assert module.FIGURES_DIR == root / "results" / "figures"
 
 
 @pytest.mark.parametrize(

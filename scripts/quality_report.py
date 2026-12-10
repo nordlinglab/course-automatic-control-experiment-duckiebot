@@ -85,9 +85,28 @@ def main(argv: list[str] | None = None) -> int:
     """Write the reports and return the exit status."""
     args = parse_args(argv)
     try:
-        every = sorted(
-            p.name for p in args.raw.iterdir() if layout.is_motor_folder_name(p.name)
+        named = sorted(
+            p for p in args.raw.iterdir() if layout.is_motor_folder_name(p.name)
         )
+        # A folder of Experiments 3 and 4 (db17-<robot>-both-<left>-<right>/
+        # with one folder per run) holds neither setup.toml nor runs.csv: it
+        # is not an Experiment 2 motor folder, so write nothing into it. An
+        # Experiment 2 folder missing only one of them still gets a report
+        # that says what is wrong.
+        foreign = {
+            p.name
+            for p in named
+            if p.is_dir()
+            and not (p / "setup.toml").exists()
+            and not (p / "runs.csv").exists()
+        }
+        for name in sorted(foreign):
+            print(
+                f"note: {name}: skipped, no setup.toml or runs.csv "
+                "(not an Experiment 2 motor folder)",
+                file=sys.stderr,
+            )
+        every = [p.name for p in named if p.name not in foreign]
         unknown = sorted(set(args.folders) - set(every))
         if unknown:
             raise ValueError(f"not motor folders in {args.raw}: {', '.join(unknown)}")

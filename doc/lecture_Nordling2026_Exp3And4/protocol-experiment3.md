@@ -194,22 +194,22 @@ Also copy the video to the laptop and name it like the run.
 
 Run every command from the repository folder `<REPO>`.
 Python with `numpy` and `matplotlib` is needed.
-The figures go to `build/figures/`.
+The figures go to `results/figures/`, from which your report includes them, so commit them with the report.
 
 ### 6.1 Look at one run
 
 ```bash
-python scripts/plot_wall_experiment.py data/raw/db17-<robot>-both-<left motor>-<right motor>/<ROBOT>_T1_run01_<DATE> --out build/figures/<ROBOT>_T1_run01.pdf
+python scripts/plot_wall_experiment.py data/raw/db17-<robot>-both-<left motor>-<right motor>/<ROBOT>_T1_run01_<DATE> --out results/figures/<ROBOT>_T1_run01.pdf
 ```
 *Why:* a plot of distance against time shows at once whether the run is usable (a smooth curve) or broken (jumps, lost echoes, a start that was not parallel).
 
 ### 6.2 Fit the drift model to all runs
 
 ```bash
-python scripts/drift_fit.py data/raw/db17-<robot>-both-<left motor>-<right motor>/<ROBOT>_T1_run01_<DATE> data/raw/db17-<robot>-both-<left motor>-<right motor>/<ROBOT>_T1_run02_<DATE> data/raw/db17-<robot>-both-<left motor>-<right motor>/<ROBOT>_T1_run03_<DATE> --speed-mps <SPEED_MPS> --wheelbase-m <B_M> --sensor-ahead-m <L_M> --out build/figures/<ROBOT>_T1_drift.pdf
+python scripts/drift_fit.py data/raw/db17-<robot>-both-<left motor>-<right motor>/<ROBOT>_T1_run01_<DATE> data/raw/db17-<robot>-both-<left motor>-<right motor>/<ROBOT>_T1_run02_<DATE> data/raw/db17-<robot>-both-<left motor>-<right motor>/<ROBOT>_T1_run03_<DATE> --speed-mps <SPEED_MPS> --wheelbase-m <B_M> --sensor-ahead-m <L_M> --out results/figures/<ROBOT>_T1_drift.pdf
 ```
 
-Run it again with the three `T2` folders (and `--out build/figures/<ROBOT>_T2_drift.pdf`).
+Run it again with the three `T2` folders (and `--out results/figures/<ROBOT>_T2_drift.pdf`).
 List every folder by name: PowerShell and Command Prompt don't expand `*` for Python.
 
 *Why:* the fit turns each run's distance curve into one number, the wheel-speed mismatch m, so you can compare runs, tasks and your prediction.

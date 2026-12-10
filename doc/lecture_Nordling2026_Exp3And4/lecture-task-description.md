@@ -429,7 +429,7 @@ For every run, keep:
 - [ ] the start position: distance to the wall and angle;
 - [ ] the result: did the robot stay within the criterion, and where did it leave the track if not;
 - [ ] for speed: the video, its file name and frame rate, and the floor marks it shows;
-- [ ] the figures of `plot_wall_experiment.py`, `drift_fit.py` and `check_run.py` in `build/figures/`, and the simulated runs in `build/sim/`.
+- [ ] the figures of `plot_wall_experiment.py`, `drift_fit.py` and `check_run.py` in `results/figures/`, which you commit with the report, and the simulated runs in `build/sim/`.
 
 Once per robot, keep:
 

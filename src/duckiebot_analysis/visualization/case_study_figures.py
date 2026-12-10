@@ -357,10 +357,10 @@ def make_all(
 ) -> list[Path]:
     """Write the figures named in `names` into `figures` and the macros to `macros`.
 
-    The figures go under build/figures/ (the default of --figures in
-    scripts/plot_case_study_csme2026.py), because doc/ ignores PDFs as
-    build output; the macro file is
-    \\input from the article folder. Every macro is written whichever figures
+    The figures go under results/figures/ and a student's macro file under
+    results/tables/ (the defaults of scripts/plot_case_study_csme2026.py),
+    because the report includes and \\inputs them from there and they are
+    committed with it. Every macro is written whichever figures
     are drawn, so that the report stays consistent when a student draws one
     figure at a time.
 

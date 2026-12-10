@@ -26,7 +26,7 @@ per experiment that has data:
   python scripts/plot_wall_experiment.py \\
       data/raw/db17-<robot>-both-<left motor>-<right motor>/<run>
   python scripts/plot_wall_experiment.py <folder> \\
-      --out build/figures/wall_experiment.pdf
+      --out results/figures/wall_experiment.pdf
 
 A run from the simulator (meta.json says simulated) is stamped on the figure.
 """
@@ -45,6 +45,11 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+
+# Anchored at the repository root, so that a run from another folder never
+# writes into that folder, such as data/raw/; the report includes the figures
+# from results/figures/.
+FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
 
 NEAR_MM, REF_MM, FAR_MM = 150.0, 300.0, 450.0
 TEXT_FIELDS = {"status", "event"}
@@ -183,7 +188,10 @@ def main(argv: list[str] | None = None) -> int:
         help="folder with exp1_duty*.csv, exp2_manual.csv, exp3_pid.csv",
     )
     p.add_argument(
-        "--out", type=Path, help="figure file, .pdf or .png (default build/figures/...)"
+        "--out",
+        type=Path,
+        help="figure file, .pdf or .png "
+        "(default: results/figures/wall_experiment_<folder>.pdf)",
     )
     a = p.parse_args(argv)
     if not a.folder.is_dir():
@@ -193,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.exit(f"no exp1_duty*.csv, exp2_manual.csv or exp3_pid.csv in {a.folder}")
     meta_path = a.folder / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
-    out = a.out or Path("build/figures") / f"wall_experiment_{a.folder.name}.pdf"
+    out = a.out or FIGURES_DIR / f"wall_experiment_{a.folder.name}.pdf"
     plot(a.folder, runs, meta, out)
     print(f"wrote {out}")
     return 0

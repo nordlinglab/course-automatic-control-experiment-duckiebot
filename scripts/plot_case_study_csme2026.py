@@ -20,12 +20,16 @@ and <label> starts its run names, such as R5-L-m9. The label is derived from
 the folder name, db17-r5-left-m9 giving R5-L-m9; give --label when your run
 names start otherwise. The defaults reproduce the article (motor m5, folder
 db17-cherry-left-m5, label R3-L). It writes fig-*.pdf into the figures
-folder and the LaTeX macros of all reported numbers into the macro file,
-by default results-<side>-<motor>.tex, such as results-left-m9.tex, and
-results.tex for the article. A report reads each number of a student's
-motor folder as \\result{<quantity>}{<side>-<motor>}, such as
-\\result{UpSixGain}{left-m9}, so that it can input the macro files of both
-wheels; the article's numbers keep their plain names, such as \\StartDuty.
+folder, by default results/figures/case_study_csme2026/, and the LaTeX macros
+of all reported numbers into the macro file, by default
+results/tables/results-<side>-<motor>.tex, such as
+results/tables/results-left-m9.tex, and results.tex in the figures folder for
+the article. Both folders are at the root of the repository, because the
+report includes the figures and inputs the macro files from there. A report
+reads each number of a student's motor folder as
+\\result{<quantity>}{<side>-<motor>}, such as \\result{UpSixGain}{left-m9}, so
+that it can input the macro files of both wheels; the article's numbers keep
+their plain names, such as \\StartDuty.
 
 Students: draw one figure at a time with --figure, in this order, and look at
 each figure before drawing the next; the last two are optional:
@@ -45,15 +49,15 @@ wheel-overlay.
 
 Examples:
     python scripts/plot_case_study_csme2026.py --folder db17-r5-left-m9 \\
-        --figures build/figures/db17-r5-left-m9 --figure small-duty
+        --figures results/figures/db17-r5-left-m9 --figure small-duty
     python scripts/plot_case_study_csme2026.py --folder db17-r5-left-m9 \\
-        --figures build/figures/db17-r5-left-m9 --figure step-06
+        --figures results/figures/db17-r5-left-m9 --figure step-06
     python scripts/plot_case_study_csme2026.py --folder db17-r5-left-m9 \\
-        --figures build/figures/db17-r5-left-m9 --figure step-10
+        --figures results/figures/db17-r5-left-m9 --figure step-10
     python scripts/plot_case_study_csme2026.py --folder db17-r5-left-m9 \\
-        --figures build/figures/db17-r5-left-m9 --figure hysteresis
+        --figures results/figures/db17-r5-left-m9 --figure hysteresis
     python scripts/plot_case_study_csme2026.py --folder db17-r5-left-m9 \\
-        --figures build/figures/db17-r5-left-m9 --figure rest-noise
+        --figures results/figures/db17-r5-left-m9 --figure rest-noise
     python scripts/plot_case_study_csme2026.py
 """
 
@@ -91,6 +95,12 @@ from duckiebot_analysis.visualization.wheel_overlay_figure import (
 )
 
 COMMAND = "python scripts/plot_case_study_csme2026.py"
+# Anchored at the repository root, so that a run from another folder writes
+# where the report looks; the report includes the figures and inputs the
+# macro files from results/.
+ROOT = Path(__file__).resolve().parents[1]
+FIGURES_DIR = ROOT / "results" / "figures" / "case_study_csme2026"
+TABLES_DIR = ROOT / "results" / "tables"
 
 
 # Every figure is drawn from the case study (None if it needs no data), the
@@ -180,8 +190,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--figures",
         type=Path,
-        default=Path("build/figures/case_study_csme2026"),
-        help="output folder of the figures",
+        default=FIGURES_DIR,
+        help="output folder of the figures (default: "
+        "results/figures/case_study_csme2026 of the repository; students give "
+        "results/figures/<motor folder>)",
     )
     p.add_argument(
         "--figure",
@@ -195,7 +207,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--macros",
         type=Path,
         help="LaTeX macro file to write (default: "
-        "<figures>/results-<side>-<motor>.tex, results.tex for the article)",
+        "results/tables/results-<side>-<motor>.tex of the repository; "
+        "<figures>/results.tex for the article)",
     )
     p.add_argument(
         "--debug",
@@ -263,7 +276,8 @@ def default_macro_file(folder: str) -> str:
     """Return the name of the macro file written without --macros.
 
     results-<side>-<motor>.tex, such as results-left-m9.tex, as the README
-    names it; results.tex for the article's folder.
+    names it, written to TABLES_DIR; results.tex for the article's folder,
+    written beside its figures.
 
     Raises:
         ValueError: If folder is not a one-wheel motor folder name.
@@ -321,9 +335,11 @@ def _run(
     figures = args.figures
     if args.macros is not None:
         macros = args.macros
+    elif config is None or config.folder == MOTOR:
+        # The article's results.tex stays beside its figures, as before.
+        macros = figures / "results.tex"
     else:
-        name = "results.tex" if config is None else default_macro_file(config.folder)
-        macros = figures / name
+        macros = TABLES_DIR / default_macro_file(config.folder)
     cs = None
     if config is None:
         figures.mkdir(parents=True, exist_ok=True)

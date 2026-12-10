@@ -27,7 +27,7 @@ is fixed for every segment.
 
   python scripts/check_run.py <run folder>/<run_id>.csv --wheel-radius-m 0.033
   python scripts/check_run.py <run folder>/<run_id>.csv --tol-mm 20 --last-m 1.5 \\
-      --settle-s 2 --out build/figures/<run>.pdf
+      --settle-s 2 --out results/figures/<run>.pdf
 
 where <run folder> is data/raw/db17-<robot>-both-<left motor>-<right motor>/<run>.
 
@@ -47,6 +47,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+
+# Anchored at the repository root, so that a run from another folder never
+# writes into that folder, such as data/raw/; the report includes the figures
+# from results/figures/.
+FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
 
 
 def load(path: Path) -> dict[str, np.ndarray]:
@@ -143,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
         help="window after a switch for the deviation",
     )
     p.add_argument(
-        "--out", type=Path, help="figure file (default: build/figures/<run>.pdf)"
+        "--out", type=Path, help="figure file (default: results/figures/<run>.pdf)"
     )
     a = p.parse_args(argv)
     meta = json.loads(a.csv.with_name(a.csv.stem + "_meta.json").read_text())
@@ -211,11 +216,10 @@ def main(argv: list[str] | None = None) -> int:
     for x in (ax, ax2):
         x.grid(alpha=0.3)
     fig.tight_layout()
-    # A figure is derived, not raw data, so it goes to build/, not data/raw/,
-    # where raw data is only added and never deleted or overwritten.
-    out = a.out or Path("build/figures") / a.csv.with_suffix(".pdf").name
+    # A figure is derived, not raw data, so it goes to results/figures/, not
+    # data/raw/, where raw data is only added and never deleted or overwritten.
+    out = a.out or FIGURES_DIR / a.csv.with_suffix(".pdf").name
     out.parent.mkdir(parents=True, exist_ok=True)
-    Path(out).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     print(f"wrote {out}")
     return 0
