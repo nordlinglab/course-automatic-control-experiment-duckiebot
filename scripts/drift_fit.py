@@ -31,8 +31,7 @@ marks, and give it with --speed-mps.
 
   python scripts/drift_fit.py <run folder> --speed-mps 0.38 --wheelbase-m 0.10 \\
       --sensor-ahead-m 0.05
-  python scripts/drift_fit.py <folder1> <folder2> ... --speed-mps 0.38 \\
-      --out results/figures/drift_R6.pdf
+  python scripts/drift_fit.py <folder1> <folder2> ... --speed-mps 0.38
 
 where each run folder is data/raw/db17-<robot>-both-<left motor>-<right motor>/<run>.
 
@@ -44,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -58,6 +58,7 @@ import numpy as np  # noqa: E402
 # writes into that folder, such as data/raw/; the report includes the figures
 # from results/figures/.
 FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
+BUILD_DIR = Path(__file__).resolve().parents[1] / "build"
 
 
 def load(
@@ -104,15 +105,35 @@ def lateral(m: float, x: float, b: float) -> float:
     return m * x**2 / (2 * b)
 
 
-def default_out(folders: list[Path]) -> Path:
-    """Default figure of a fit, named after its first run folder.
+def _data_folder(start: Path) -> str:
+    """Name of the nearest db17-... folder at or above `start`, resolved."""
+    for folder in [start, *start.parents]:
+        if folder.name.lower().startswith("db17-"):
+            return folder.name
+    return start.name
+
+
+def _is_simulated(path: Path, simulated: bool) -> bool:
+    """A run is simulated if its meta.json says so or it lies under build/."""
+    return simulated or path.resolve().is_relative_to(BUILD_DIR)
+
+
+def default_out(folders: list[Path], simulated: bool) -> Path:
+    """Default figure of a fit, named after its run folders.
 
     The runs sit in data/raw/<data folder>/<run>/, so one folder per data
-    folder keeps every group's figures apart, and a fit of Task 2 does not
-    overwrite the fit of Task 1.
+    folder keeps every group's figures apart. A fit of several runs carries
+    their number and a short hash of their names, so no two different fits
+    share a file. A fit of simulated runs goes to build/figures/sim/.
     """
-    first = folders[0]
-    return FIGURES_DIR / first.parent.name / f"drift_{first.name}.pdf"
+    runs = [f.resolve() for f in folders]
+    name = runs[0].name
+    if len(runs) > 1:
+        names = "\n".join(sorted(r.name for r in runs)).encode()
+        name += f"_and_{len(runs) - 1}_more_{hashlib.sha1(names).hexdigest()[:6]}"
+    if any(_is_simulated(r, simulated) for r in runs):
+        return BUILD_DIR / "figures" / "sim" / f"drift_{name}.pdf"
+    return FIGURES_DIR / _data_folder(runs[0].parent) / f"drift_{name}.pdf"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -139,9 +160,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     a = p.parse_args(argv)
     runs = []
+    simulated = False
     for folder in a.folders:
         meta_path = folder / "meta.json"
         meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+        simulated = simulated or bool(meta.get("simulated"))
         side = 1 if meta.get("wall_side", "L") == "L" else -1
         for f in sorted(folder.glob("exp1_duty*.csv")) + sorted(
             folder.glob("exp2_manual.csv")
@@ -190,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     ax.legend(fontsize=7)
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    out = a.out or default_out(a.folders)
+    out = a.out or default_out(a.folders, simulated)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     print(f"wrote {out}")

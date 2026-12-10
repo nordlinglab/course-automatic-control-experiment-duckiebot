@@ -1577,9 +1577,65 @@ def test_wall_figures_go_to_a_folder_per_data_folder_with_unique_names():
         figs / _WALL.name / "wall_experiment_R6_T1_run01_20261210.pdf"
     )
     # A fit of Task 2 does not overwrite the fit of Task 1.
-    one = drift_fit.default_out([t1, _WALL / "R6_T1_run02_20261210"])
-    two = drift_fit.default_out([t2])
+    one = drift_fit.default_out([t1, _WALL / "R6_T1_run02_20261210"], False)
+    two = drift_fit.default_out([t2], False)
     assert one.parent == figs / _WALL.name and one != two
+
+
+def test_figure_folder_comes_from_the_data_folder_whatever_the_path(
+    tmp_path, monkeypatch
+):
+    import check_run
+    import drift_fit
+    import plot_wall_experiment
+
+    run = tmp_path / "data" / "raw" / "db17-r6-both-m11-m12" / "R6_T3_run01"
+    run.mkdir(parents=True)
+    monkeypatch.chdir(run)
+    figs = check_run.FIGURES_DIR / "db17-r6-both-m11-m12"
+    # A relative path from inside the run folder still finds the data folder.
+    assert check_run.default_out(Path("x.csv"), simulated=False).parent == figs
+    assert plot_wall_experiment.default_out(Path("."), simulated=False) == (
+        figs / "wall_experiment_R6_T3_run01.pdf"
+    )
+    assert drift_fit.default_out([Path(".")], simulated=False).parent == figs
+    # A CSV directly in the data folder, without a run folder.
+    flat = run.parent / "x.csv"
+    assert check_run.default_out(flat, simulated=False).parent == figs
+
+
+def test_two_drift_fits_of_different_runs_never_share_a_file():
+    import drift_fit
+
+    one = _WALL / "R6_T1_run01_20261210"
+    runs = [one, _WALL / "R6_T1_run02_20261210", _WALL / "R6_T1_run03_20261210"]
+    assert drift_fit.default_out(runs, simulated=False) != drift_fit.default_out(
+        [one], simulated=False
+    )
+
+
+def test_a_run_under_build_counts_as_simulated():
+    import check_run
+    import drift_fit
+    import plot_wall_experiment
+
+    root = Path(check_run.__file__).resolve().parents[1]
+    sim = root / "build" / "sim" / "R5_T3_sim"
+    for out in (
+        check_run.default_out(sim / "x.csv", simulated=False),
+        plot_wall_experiment.default_out(sim, simulated=False),
+        drift_fit.default_out([sim], simulated=False),
+        drift_fit.default_out([_WALL / "R6_T1_run01"], simulated=True),
+    ):
+        assert out.is_relative_to(root / "build"), out
+
+
+def test_quality_report_skips_a_misnamed_both_wheel_folder(quality_root):
+    root, _ = quality_root
+    wall = root / "raw" / "db17-R6-both-m11"
+    (wall / "R6_T1_run01").mkdir(parents=True)
+    assert _quality_report(root) == 0
+    assert not (wall / "quality.md").exists()
 
 
 def test_figures_of_simulated_runs_go_to_build_not_results():

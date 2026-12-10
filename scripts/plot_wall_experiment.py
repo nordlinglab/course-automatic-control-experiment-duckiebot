@@ -25,8 +25,8 @@ per experiment that has data:
 
   python scripts/plot_wall_experiment.py \\
       data/raw/db17-<robot>-both-<left motor>-<right motor>/<run>
-  python scripts/plot_wall_experiment.py <folder> \\
-      --out results/figures/wall_experiment.pdf
+
+The figure goes to results/figures/<data folder>/wall_experiment_<run>.pdf.
 
 A run from the simulator (meta.json says simulated) is stamped on the figure.
 """
@@ -181,15 +181,30 @@ def plot(folder: Path, runs: dict[str, Any], meta: dict[str, Any], out: Path) ->
     plt.close(fig)
 
 
+def _data_folder(start: Path) -> str:
+    """Name of the nearest db17-... folder at or above `start`, resolved."""
+    for folder in [start, *start.parents]:
+        if folder.name.lower().startswith("db17-"):
+            return folder.name
+    return start.name
+
+
+def _is_simulated(path: Path, simulated: bool) -> bool:
+    """A run is simulated if its meta.json says so or it lies under build/."""
+    return simulated or path.resolve().is_relative_to(BUILD_DIR)
+
+
 def default_out(folder: Path, simulated: bool) -> Path:
     """Default figure of a run folder data/raw/<data folder>/<run>/.
 
     One folder per data folder under results/figures/ keeps every group's
     figures apart; a simulated run is no record, so it goes to build/.
     """
-    if simulated:
-        return BUILD_DIR / "figures" / "sim" / f"wall_experiment_{folder.name}.pdf"
-    return FIGURES_DIR / folder.parent.name / f"wall_experiment_{folder.name}.pdf"
+    folder = folder.resolve()
+    name = f"wall_experiment_{folder.name}.pdf"
+    if _is_simulated(folder, simulated):
+        return BUILD_DIR / "figures" / "sim" / name
+    return FIGURES_DIR / _data_folder(folder.parent) / name
 
 
 def main(argv: list[str] | None = None) -> int:

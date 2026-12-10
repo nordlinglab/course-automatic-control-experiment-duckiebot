@@ -82,11 +82,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def _is_both_folder(name: str) -> bool:
-    """True for a valid both-wheel folder name; a malformed one is reported."""
-    try:
-        return layout.parse_motor_folder(name)[1] == "both"
-    except ValueError:
-        return False
+    """True if the name claims a both-wheel folder, even a misspelt one."""
+    parts = name.lower().split("-")
+    return len(parts) > 2 and parts[2] == "both"
 
 
 def main(argv: list[str] | None = None) -> int:

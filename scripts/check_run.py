@@ -27,9 +27,11 @@ is fixed for every segment.
 
   python scripts/check_run.py <run folder>/<run_id>.csv --wheel-radius-m 0.033
   python scripts/check_run.py <run folder>/<run_id>.csv --tol-mm 20 --last-m 1.5 \\
-      --settle-s 2 --out results/figures/<run>.pdf
+      --settle-s 2
 
 where <run folder> is data/raw/db17-<robot>-both-<left motor>-<right motor>/<run>.
+The figure goes to results/figures/<that data folder>/<run_id>.pdf, or for a
+simulated run to build/figures/sim/.
 
 Needs the <run>_meta.json beside the CSV for d_ref.
 """
@@ -122,16 +124,30 @@ def switch_checks(
     return out
 
 
+def _data_folder(start: Path) -> str:
+    """Name of the nearest db17-... folder at or above `start`, resolved."""
+    for folder in [start, *start.parents]:
+        if folder.name.lower().startswith("db17-"):
+            return folder.name
+    return start.name
+
+
+def _is_simulated(path: Path, simulated: bool) -> bool:
+    """A run is simulated if its meta.json says so or it lies under build/."""
+    return simulated or path.resolve().is_relative_to(BUILD_DIR)
+
+
 def default_out(csv: Path, simulated: bool) -> Path:
     """Default figure of a run: one folder per data folder under results/figures/.
 
-    The run CSV sits in data/raw/<data folder>/<run>/, so naming the folder
-    after <data folder> keeps every group's figures apart. A simulated run is
-    not a record for the report, so its figure goes to build/figures/sim/.
+    The folder is named after the data folder, data/raw/<data folder>/, that
+    holds the CSV, so every group's figures stay apart. A simulated run is no
+    record for the report, so its figure goes to build/figures/sim/.
     """
-    if simulated:
+    csv = csv.resolve()
+    if _is_simulated(csv, simulated):
         return BUILD_DIR / "figures" / "sim" / f"{csv.stem}.pdf"
-    return FIGURES_DIR / csv.parent.parent.name / f"{csv.stem}.pdf"
+    return FIGURES_DIR / _data_folder(csv.parent) / f"{csv.stem}.pdf"
 
 
 def main(argv: list[str] | None = None) -> int:
