@@ -64,6 +64,10 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+# `python scripts/<name>.py` puts scripts/ on the import path, not src/,
+# where the package is.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 from duckiebot_analysis.analysis.case_study import (
     LABEL,
     MOTOR,

@@ -41,9 +41,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "doc/lecture_Nordling2026_Exp2/data-article-results.tex"
-DECK = ROOT / "doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine"
+DECK = ROOT / "doc/lecture_Nordling2026_Exp3And4"
 # The generated file states the course policy on AI use, as results.tex does.
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
 from duckiebot_analysis.ai_policy import commented  # noqa: E402
 
 COPIED = (

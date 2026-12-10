@@ -1,0 +1,54 @@
+# Copyright 2026 Torbjörn E. M. Nordling <t@nordlinglab.org>
+# SPDX-License-Identifier: Apache-2.0
+#
+# Students install with requirements.txt (README.md); this file declares the
+# same dependencies for an editable install and configures pytest and ruff.
+# Keep the two dependency lists equal.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "student-material-experiment-duckiebot"
+version = "0.1.0"
+description = "Analysis code of the Duckiebot experiments of the Automatic Control course."
+# NumPy >= 2.5 and SciPy >= 1.18 require Python 3.12.
+requires-python = ">=3.12"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "Torbjörn E. M. Nordling", email = "t@nordlinglab.org"},
+]
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.3",
+    "pyarrow>=26.0.0",
+    "scipy>=1.18.1",
+]
+
+[project.optional-dependencies]
+# Only for running the tests in tests/, as in requirements.txt.
+dev = [
+    "hypothesis",
+    "pytest",
+]
+
+# The import package keeps its own name, duckiebot_analysis, rather than one
+# derived from the repository name (ADR-0156 allows the override). src/ is a
+# container without __init__.py, so the path names the package directory.
+[tool.hatch.build.targets.wheel]
+packages = ["src/duckiebot_analysis"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.pytest.ini_options]
+# Lets pytest import the package without an install. scripts/ is on the path
+# too, because the tests import the entry scripts, such as track_video, as
+# modules.
+pythonpath = ["src", "scripts"]
+testpaths = ["tests"]

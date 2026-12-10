@@ -253,7 +253,7 @@ The derivations use `wheel_radius`, `marker_radius` (§9.8), and `camera_readout
 
 ## 9. Derived quantities per frame
 
-Every derived quantity is computed by `control_motor_duckiebot.analysis` and written to `data/processed/db17-<robot>-<motor>-<id>/<run>.parquet` (§11).
+Every derived quantity is computed by `duckiebot_analysis.analysis` and written to `data/processed/db17-<robot>-<motor>-<id>/<run>.parquet` (§11).
 For frame i, write the marker centroid **m**ᵢ = (`marker_x`, `marker_y`), its pixel covariance **C**ᵢ, and its count nᵢ, and the same with **h** for the hub.
 
 ### 9.1 Time

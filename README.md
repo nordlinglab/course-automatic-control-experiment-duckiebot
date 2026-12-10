@@ -2,7 +2,7 @@
 title: "course-automatic-control-experiment-duckiebot"
 author: "Torbjörn E. M. Nordling"
 date: "2026-12-10"
-version: "0.6"
+version: "0.7"
 license: "CC-BY-4.0"
 purpose: "Instructions, analysis code, and report template for Experiment 2, pointers to the material of Experiments 3 and 4, and the groups' data and reports."
 type: "student"
@@ -24,7 +24,7 @@ Automatic Control Student Material for the Duckiebot Experiments
 
 Write everything in this repository in English: reports, code, comments, file names, and commit messages.
 
-**Experiments 3 and 4** (driving the Duckiebot straight along a wall) have their own [task description](doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine/lab-experiment3-4-instructions.md) and step-by-step instructions for [Experiment 3](exp_3_4/exp3/README.md) and [Experiment 4](exp_3_4/exp4/README.md).
+**Experiments 3 and 4** (driving the Duckiebot straight along a wall) have their own [task description](doc/lecture_Nordling2026_Exp3And4/lecture-task-description.md), a [one-time setup of the robot](doc/lecture_Nordling2026_Exp3And4/manual-initial-setup.md), and step-by-step protocols for [Experiment 3](doc/lecture_Nordling2026_Exp3And4/protocol-experiment3.md) and [Experiment 4](doc/lecture_Nordling2026_Exp3And4/protocol-experiment4.md).
 
 ## Experiment 2 in brief
 
@@ -117,7 +117,7 @@ Replace every `<...>` including the angle brackets.
 | `<YYYYMMDD>` | the recording date, such as `20261112` | video names |
 | `group03`, `Group03` | your group number, two digits | branch names, the report folder |
 | `Andersson`, `WheelDynamics` | the family name of the first author and two words of your report title, in ASCII letters | the report folder |
-| `<user>`, `<address>` | the robot's user name and address from the teaching assistants | `ssh`, `scp` |
+| `<user>`, `<address>` | the robot's user name from the teaching assistants, and its address: its hostname followed by `.local`, such as `duckie-r5.local`, or its IP address if that does not connect | `ssh`, `scp` |
 | `<repo-path>`, `<video-folder>` | the path of your cloned folder and of the folder that holds your videos | `cd`, `track_video.py` |
 | `<trial1>`, `<trial2>`, ... | the trial IDs printed by the Pi and listed in `trials.csv` | `track_video.py` |
 
@@ -310,7 +310,7 @@ Then, on both, install the packages and check the installation:
 ```bash
 pip install -r requirements.txt
 ffmpeg -version
-pytest scripts/tests
+pytest tests
 ```
 
 `ffmpeg -version` prints the FFmpeg version, and `pytest` should end with `passed` and no `failed`.
@@ -333,7 +333,10 @@ Start a new video for each clip, so that you get four videos: E1 left, E2 left, 
 
 1. **Connect to the robot.**
    Your laptop or iPad must be on the same Wi-Fi network as the robot.
-   The teaching assistants give you the robot's user name, address, and password in class.
+   The teaching assistants give you the robot's user name and password in class.
+   Each robot has its own hostname, `duckie-r1` to `duckie-r8`, so that the groups do not reach each other's robots on the lab network.
+   Its address `<address>` is that hostname followed by `.local`, such as `duckie-r5.local` for R5.
+   If the laptop cannot find that address, use the robot's IP address, which the teaching assistants give you.
    Windows 10 and 11, macOS, and Linux include `ssh`.
    On an iPad, install an SSH app such as **Termius** from the App Store, turn off Settings, General, Keyboard, **Smart Punctuation**, which turns `--` into a dash, and find Ctrl on Termius's key row.
 
@@ -1079,8 +1082,7 @@ Each mistake links to the step that prevents it.
 | `data/schema.md` | Every stored variable, its format, and how each derived quantity and its uncertainty is computed; the scripts cite its sections as §. |
 | `doc/template_Nordling2026_LatexExample/` | Example report: copy it to start your group report. |
 | `doc/lecture_Nordling2026_Exp2/` | Slides of the Experiment 2 lecture. |
-| `doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine/` | Task description `lab-experiment3-4-instructions.md` and slides of Experiments 3 and 4. |
-| `exp_3_4/` | Step-by-step instructions of Experiments 3 and 4. |
+| `doc/lecture_Nordling2026_Exp3And4/` | Task description `lecture-task-description.md`, one-time setup of the robot `manual-initial-setup.md`, step-by-step protocols `protocol-experiment3.md` and `protocol-experiment4.md`, and slides of Experiments 3 and 4. |
 | `assets/image/` | Screenshots for the step-by-step instructions. |
 | `requirements.txt` | Python packages the scripts need. |
 | `scripts/start_motor_folder.py` | Step 1 of [From video to figures](#from-video-to-figures): creates a motor folder with its files, and writes `trials.csv` from the Pi logs. |
@@ -1088,16 +1090,19 @@ Each mistake links to the step that prevents it.
 | `scripts/process_raw.py` | Step 3: synchronises the Pi command log with the video through the LED and computes wheel angle, speed, acceleration, and input, with uncertainty, into `data/processed/`. |
 | `scripts/quality_report.py` | Step 3: writes `quality.md` in the motor folders you name, with the checks, warnings, and recommendations. |
 | `scripts/plot_case_study_csme2026.py` | Step 4: fits the models, draws one figure at a time with `--figure` (small duty, step to 0.6, step to 1.0, hysteresis, rest noise, methods, wheel overlay), and writes the numbers as LaTeX macros, read as `\result{<quantity>}{<side>-<motor>}`, into the file named by `--macros`. |
+| `scripts/plot_wall_experiment.py` | Experiment 3: plots the distance to the wall against time for one run of Tasks 1 and 2. |
+| `scripts/drift_fit.py` | Experiment 3: fits the wheel-speed mismatch of each run of Tasks 1 and 2. |
+| `scripts/check_run.py` | Experiment 4: checks a run of Task 3 or the bonus against the pass criterion. |
 | `scripts/straight_line_lab_numbers.py` | Experiments 3 and 4: computes the numbers on the slides (motor speed mismatch, drift, sensor sample rate and delay) into `data-drift-numbers.tex` of their folder. |
 | `scripts/select_wheel_frames.py` | Step 4, optional, before the figures: picks the video frames shown in the wheel-overlay figure. |
-| `scripts/duckiebot_analysis/` | The library the scripts import: `tracking/` (video and blob tracking), `data/` (file formats and Pi logs), `analysis/` (angle, sync, processing, quality, case study), `models/`, `visualization/` (figures), and `control/` (the straight-line controller of Experiments 3 and 4 and its simulated robot). |
-| `scripts/tests/` | Tests of the scripts; `pytest scripts/tests` checks your installation. |
+| `src/duckiebot_analysis/` | The library the scripts import: `tracking/` (video and blob tracking), `data/` (file formats and Pi logs), `analysis/` (angle, sync, processing, quality, case study), `models/`, `visualization/` (figures), and `control/` (the straight-line controller of Experiments 3 and 4 and its simulated robot). |
+| `tests/` | Tests of the scripts; `pytest tests` checks your installation. |
 
 ### Licence
 
-These instructions, `README.md`, the glossary, `GLOSSARY.md`, and the LaTeX sources and figures of the lecture slides in `doc/lecture_Nordling2026_Exp2/`, and the task description and slides in `doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine/`, are licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0), <https://creativecommons.org/licenses/by/4.0/>:
+These instructions, `README.md`, the glossary, `GLOSSARY.md`, and the LaTeX sources and figures of the lecture slides in `doc/lecture_Nordling2026_Exp2/`, and the task description, setup manual, protocols, and slides in `doc/lecture_Nordling2026_Exp3And4/`, are licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0), <https://creativecommons.org/licenses/by/4.0/>:
 you may share and adapt them if you credit Dr. Torbjörn E. M. Nordling as their author, link to the licence, and state your changes.
-The code you use, in `scripts/` and `requirements.txt`, is licensed under the Apache License 2.0 in `LICENSE`.
+The code you use, in `scripts/`, `src/`, `tests/`, and `requirements.txt`, is licensed under the Apache License 2.0 in `LICENSE`.
 Neither licence covers the logos, the screenshots in `assets/image/` and the slides, or the Beamer theme files (`*.sty`), which belong to their owners, nor your group's data and report.
 
 ## Appendix: compiling LaTeX
@@ -1142,8 +1147,8 @@ The slides of Experiments 3 and 4 compile the same way:
 
 ```bash
 latexmk -lualatex -cd \
-  -outdir=../../build/lab_Nordling2026_Experiment3And4DuckiebotStraightLine \
-  doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine/main.tex
+  -outdir=../../build/lecture_Nordling2026_Exp3And4 \
+  doc/lecture_Nordling2026_Exp3And4/main.tex
 ```
 
 Compile the report with the command in [Writing the report](#writing-the-report).

@@ -45,6 +45,11 @@ from pathlib import Path
 
 import matplotlib.image as mpimg
 import numpy as np
+
+# `python scripts/<name>.py` puts scripts/ on the import path, not src/,
+# where the package is.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 from duckiebot_analysis.analysis.angle import compute_angle
 from duckiebot_analysis.analysis.frame_uncertainty import (
     angle_sd_parts,

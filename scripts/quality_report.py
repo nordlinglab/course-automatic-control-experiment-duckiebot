@@ -44,6 +44,10 @@ import sys
 from datetime import date
 from pathlib import Path
 
+# `python scripts/<name>.py` puts scripts/ on the import path, not src/,
+# where the package is.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 from duckiebot_analysis.analysis import quality
 from duckiebot_analysis.analysis import quality_markdown as md
 from duckiebot_analysis.cli import HelpFormatter
