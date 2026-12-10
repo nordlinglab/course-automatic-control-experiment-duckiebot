@@ -104,6 +104,17 @@ def lateral(m: float, x: float, b: float) -> float:
     return m * x**2 / (2 * b)
 
 
+def default_out(folders: list[Path]) -> Path:
+    """Default figure of a fit, named after its first run folder.
+
+    The runs sit in data/raw/<data folder>/<run>/, so one folder per data
+    folder keeps every group's figures apart, and a fit of Task 2 does not
+    overwrite the fit of Task 1.
+    """
+    first = folders[0]
+    return FIGURES_DIR / first.parent.name / f"drift_{first.name}.pdf"
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument(
@@ -124,8 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--out",
         type=Path,
-        default=FIGURES_DIR / "drift_fit.pdf",
-        help="figure file (default: results/figures/drift_fit.pdf)",
+        help="figure file (default: results/figures/<data folder>/drift_<run>.pdf)",
     )
     a = p.parse_args(argv)
     runs = []
@@ -180,9 +190,10 @@ def main(argv: list[str] | None = None) -> int:
     ax.legend(fontsize=7)
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    a.out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(a.out)
-    print(f"wrote {a.out}")
+    out = a.out or default_out(a.folders)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out)
+    print(f"wrote {out}")
     return 0
 
 

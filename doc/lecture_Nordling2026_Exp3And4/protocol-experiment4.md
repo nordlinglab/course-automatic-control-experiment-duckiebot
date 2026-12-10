@@ -137,7 +137,7 @@ Expected output of a good design:
 straight: within +-20 mm of 300 mm over the last 1.5 m of each segment
   seg 0  F1: 2.98 m, worst   9.9 mm -> PASS
 ```
-It also writes a PDF with distance and duties against time to `results/figures/<run_id>.pdf`.
+It also writes a PDF with distance and duties against time: for a simulated run to `build/figures/sim/<run_id>.pdf`, because only figures of the report go to `results/`.
 If the simulation fails, change the design, not the criterion.
 *Why:* the simulation uses the same controller code as the robot, so a design that fails here will fail on the robot.
 

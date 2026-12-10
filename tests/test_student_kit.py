@@ -825,6 +825,16 @@ def test_quality_report_skips_a_folder_without_setup_toml(quality_root, capsys):
     assert "cannot be assessed" not in err.split("db17-r6-both-m11-m12")[1][:80]
 
 
+def test_quality_report_still_reports_a_new_one_wheel_folder(quality_root, capsys):
+    # A one-wheel folder without setup.toml and runs.csv is an unfinished
+    # Experiment 2 folder: its report must say what is missing.
+    root, _ = quality_root
+    fresh = root / "raw" / "db17-r7-left-m11"
+    (fresh / "pi").mkdir(parents=True)
+    assert _quality_report(root) == 0
+    assert "setup.toml" in (fresh / "quality.md").read_text("utf-8")
+
+
 def test_quality_report_fails_only_when_a_named_folder_is_bad(quality_root):
     root, _ = quality_root
     assert _quality_report(root, "db17-r6-right-m10") == 0
@@ -1546,6 +1556,44 @@ def test_straight_line_figures_default_to_results_at_the_repository_root(name):
     module = importlib.import_module(name)
     root = Path(module.__file__).resolve().parents[1]
     assert module.FIGURES_DIR == root / "results" / "figures"
+
+
+_WALL = Path("data/raw/db17-r6-both-m11-m12")
+
+
+def test_wall_figures_go_to_a_folder_per_data_folder_with_unique_names():
+    import check_run
+    import drift_fit
+    import plot_wall_experiment
+
+    figs = check_run.FIGURES_DIR
+    t1 = _WALL / "R6_T1_run01_20261210"
+    t2 = _WALL / "R6_T2_run01_20261210"
+    # One folder per robot's data folder, so groups never write the same file.
+    assert check_run.default_out(t1 / "R6_T3_x.csv", simulated=False) == (
+        figs / _WALL.name / "R6_T3_x.pdf"
+    )
+    assert plot_wall_experiment.default_out(t1, simulated=False) == (
+        figs / _WALL.name / "wall_experiment_R6_T1_run01_20261210.pdf"
+    )
+    # A fit of Task 2 does not overwrite the fit of Task 1.
+    one = drift_fit.default_out([t1, _WALL / "R6_T1_run02_20261210"])
+    two = drift_fit.default_out([t2])
+    assert one.parent == figs / _WALL.name and one != two
+
+
+def test_figures_of_simulated_runs_go_to_build_not_results():
+    import check_run
+    import plot_wall_experiment
+
+    sim = Path("build/sim/R5_T3_sim")
+    for out in (
+        check_run.default_out(sim / "R5_T3_x.csv", simulated=True),
+        plot_wall_experiment.default_out(sim, simulated=True),
+    ):
+        root = Path(check_run.__file__).resolve().parents[1]
+        assert out.is_relative_to(root / "build"), out
+        assert not out.is_relative_to(root / "results"), out
 
 
 @pytest.mark.parametrize(

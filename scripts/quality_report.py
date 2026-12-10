@@ -81,6 +81,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
+def _is_both_folder(name: str) -> bool:
+    """True for a valid both-wheel folder name; a malformed one is reported."""
+    try:
+        return layout.parse_motor_folder(name)[1] == "both"
+    except ValueError:
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     """Write the reports and return the exit status."""
     args = parse_args(argv)
@@ -88,21 +96,20 @@ def main(argv: list[str] | None = None) -> int:
         named = sorted(
             p for p in args.raw.iterdir() if layout.is_motor_folder_name(p.name)
         )
-        # A folder of Experiments 3 and 4 (db17-<robot>-both-<left>-<right>/
-        # with one folder per run) holds neither setup.toml nor runs.csv: it
-        # is not an Experiment 2 motor folder, so write nothing into it. An
-        # Experiment 2 folder missing only one of them still gets a report
-        # that says what is wrong.
+        # A both-wheel folder without setup.toml holds the runs of
+        # Experiments 3 and 4 (one folder per run), not an Experiment 2
+        # motor: write nothing into it. Every other folder, even an
+        # unfinished one, gets a report that says what is missing.
         foreign = {
             p.name
             for p in named
             if p.is_dir()
+            and _is_both_folder(p.name)
             and not (p / "setup.toml").exists()
-            and not (p / "runs.csv").exists()
         }
         for name in sorted(foreign):
             print(
-                f"note: {name}: skipped, no setup.toml or runs.csv "
+                f"note: {name}: skipped, a both-wheel folder without setup.toml "
                 "(not an Experiment 2 motor folder)",
                 file=sys.stderr,
             )

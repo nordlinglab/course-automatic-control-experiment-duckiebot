@@ -50,6 +50,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 # writes into that folder, such as data/raw/; the report includes the figures
 # from results/figures/.
 FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
+BUILD_DIR = Path(__file__).resolve().parents[1] / "build"
 
 NEAR_MM, REF_MM, FAR_MM = 150.0, 300.0, 450.0
 TEXT_FIELDS = {"status", "event"}
@@ -180,6 +181,17 @@ def plot(folder: Path, runs: dict[str, Any], meta: dict[str, Any], out: Path) ->
     plt.close(fig)
 
 
+def default_out(folder: Path, simulated: bool) -> Path:
+    """Default figure of a run folder data/raw/<data folder>/<run>/.
+
+    One folder per data folder under results/figures/ keeps every group's
+    figures apart; a simulated run is no record, so it goes to build/.
+    """
+    if simulated:
+        return BUILD_DIR / "figures" / "sim" / f"wall_experiment_{folder.name}.pdf"
+    return FIGURES_DIR / folder.parent.name / f"wall_experiment_{folder.name}.pdf"
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument(
@@ -191,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
         "--out",
         type=Path,
         help="figure file, .pdf or .png "
-        "(default: results/figures/wall_experiment_<folder>.pdf)",
+        "(default: results/figures/<data folder>/wall_experiment_<run>.pdf)",
     )
     a = p.parse_args(argv)
     if not a.folder.is_dir():
@@ -201,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.exit(f"no exp1_duty*.csv, exp2_manual.csv or exp3_pid.csv in {a.folder}")
     meta_path = a.folder / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
-    out = a.out or FIGURES_DIR / f"wall_experiment_{a.folder.name}.pdf"
+    out = a.out or default_out(a.folder, bool(meta.get("simulated")))
     plot(a.folder, runs, meta, out)
     print(f"wrote {out}")
     return 0

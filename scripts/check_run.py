@@ -52,6 +52,7 @@ import numpy as np  # noqa: E402
 # writes into that folder, such as data/raw/; the report includes the figures
 # from results/figures/.
 FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
+BUILD_DIR = Path(__file__).resolve().parents[1] / "build"
 
 
 def load(path: Path) -> dict[str, np.ndarray]:
@@ -121,6 +122,18 @@ def switch_checks(
     return out
 
 
+def default_out(csv: Path, simulated: bool) -> Path:
+    """Default figure of a run: one folder per data folder under results/figures/.
+
+    The run CSV sits in data/raw/<data folder>/<run>/, so naming the folder
+    after <data folder> keeps every group's figures apart. A simulated run is
+    not a record for the report, so its figure goes to build/figures/sim/.
+    """
+    if simulated:
+        return BUILD_DIR / "figures" / "sim" / f"{csv.stem}.pdf"
+    return FIGURES_DIR / csv.parent.parent.name / f"{csv.stem}.pdf"
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("csv", type=Path, help="run CSV of straight_line_pi.py")
@@ -148,7 +161,9 @@ def main(argv: list[str] | None = None) -> int:
         help="window after a switch for the deviation",
     )
     p.add_argument(
-        "--out", type=Path, help="figure file (default: results/figures/<run>.pdf)"
+        "--out",
+        type=Path,
+        help="figure file (default: results/figures/<data folder>/<run>.pdf)",
     )
     a = p.parse_args(argv)
     meta = json.loads(a.csv.with_name(a.csv.stem + "_meta.json").read_text())
@@ -218,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
     fig.tight_layout()
     # A figure is derived, not raw data, so it goes to results/figures/, not
     # data/raw/, where raw data is only added and never deleted or overwritten.
-    out = a.out or FIGURES_DIR / a.csv.with_suffix(".pdf").name
+    out = a.out or default_out(a.csv, bool(meta.get("simulated")))
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     print(f"wrote {out}")

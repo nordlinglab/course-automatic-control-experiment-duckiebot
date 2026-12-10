@@ -134,10 +134,9 @@
 % file stops LaTeX with an error:
 %   \input{../../results/tables/results-left-m9.tex}
 %   \input{../../results/tables/results-right-m10.tex}
-% This example inputs them only if they exist, so that it compiles in a
-% fresh clone, before any figure is drawn.
-\InputIfFileExists{../../results/tables/results-left-m9.tex}{}{}
-\InputIfFileExists{../../results/tables/results-right-m10.tex}{}{}
+% This example inputs no macro file, so that it compiles in a fresh clone and
+% never picks up another group's numbers: replace m9 and m10 with your motors
+% and remove the % in front of the two lines above.
 
 % Hyperref setup: the title and authors stored in the PDF file
 \hypersetup{
