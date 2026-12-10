@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -49,6 +50,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 # Anchored at the repository root, so that a run from another folder never
 # writes into that folder, such as data/raw/; the report includes the figures
 # from results/figures/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from duckiebot_analysis.data import layout  # noqa: E402
+
 FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
 BUILD_DIR = Path(__file__).resolve().parents[1] / "build"
 
@@ -181,17 +185,9 @@ def plot(folder: Path, runs: dict[str, Any], meta: dict[str, Any], out: Path) ->
     plt.close(fig)
 
 
-def _data_folder(start: Path) -> str:
-    """Name of the nearest db17-... folder at or above `start`, resolved."""
-    for folder in [start, *start.parents]:
-        if folder.name.lower().startswith("db17-"):
-            return folder.name
-    return start.name
-
-
 def _is_simulated(path: Path, simulated: bool) -> bool:
     """A run is simulated if its meta.json says so or it lies under build/."""
-    return simulated or path.resolve().is_relative_to(BUILD_DIR)
+    return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
 
 
 def default_out(folder: Path, simulated: bool) -> Path:
@@ -200,11 +196,10 @@ def default_out(folder: Path, simulated: bool) -> Path:
     One folder per data folder under results/figures/ keeps every group's
     figures apart; a simulated run is no record, so it goes to build/.
     """
-    folder = folder.resolve()
-    name = f"wall_experiment_{folder.name}.pdf"
+    name = f"wall_experiment_{Path(os.path.abspath(folder)).name}.pdf"
     if _is_simulated(folder, simulated):
         return BUILD_DIR / "figures" / "sim" / name
-    return FIGURES_DIR / _data_folder(folder.parent) / name
+    return FIGURES_DIR / layout.data_folder_name(folder) / name
 
 
 def main(argv: list[str] | None = None) -> int:

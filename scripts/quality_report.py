@@ -81,12 +81,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
-def _is_both_folder(name: str) -> bool:
-    """True if the name claims a both-wheel folder, even a misspelt one."""
-    parts = name.lower().split("-")
-    return len(parts) > 2 and parts[2] == "both"
-
-
 def main(argv: list[str] | None = None) -> int:
     """Write the reports and return the exit status."""
     args = parse_args(argv)
@@ -102,15 +96,16 @@ def main(argv: list[str] | None = None) -> int:
             p.name
             for p in named
             if p.is_dir()
-            and _is_both_folder(p.name)
+            and layout.claims_both(p.name)
             and not (p / "setup.toml").exists()
         }
         for name in sorted(foreign):
-            print(
-                f"note: {name}: skipped, a both-wheel folder without setup.toml "
-                "(not an Experiment 2 motor folder)",
-                file=sys.stderr,
-            )
+            note = f"note: {name}: skipped, a both-wheel folder without setup.toml"
+            try:
+                layout.parse_motor_folder(name)
+            except ValueError as exc:
+                note += f"; {exc}"
+            print(note, file=sys.stderr)
         every = [p.name for p in named if p.name not in foreign]
         unknown = sorted(set(args.folders) - set(every))
         if unknown:

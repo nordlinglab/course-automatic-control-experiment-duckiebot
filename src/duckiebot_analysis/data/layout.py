@@ -28,6 +28,7 @@ from __future__ import annotations
 import csv
 import io
 import math
+import os
 import re
 import tomllib
 import unicodedata
@@ -94,6 +95,10 @@ _FOLDER = re.compile(
     r"^db17-(?P<robot>[a-z0-9]+)-(?P<motor>left|right|both)(?P<ids>(?:-[a-z0-9]+)*)\Z"
 )
 _SHA256 = re.compile(r"^[0-9a-f]{64}\Z")
+# A name that claims a both-wheel folder, with any separator and in any case.
+_BOTH_CLAIM = re.compile(
+    r"^db17[^a-z0-9][a-z0-9]+[^a-z0-9]both([^a-z]|$)", re.IGNORECASE
+)
 
 
 # ---------------------------------------------------------------- paths
@@ -201,6 +206,31 @@ def is_motor_folder_name(name: str) -> bool:
     :func:`parse_motor_folder` instead of being taken for an unrelated folder.
     """
     return _FOLDER_CLAIM.match(name) is not None
+
+
+def claims_both(name: str) -> bool:
+    """Return whether ``name`` claims a both-wheel folder, valid or not.
+
+    True for ``db17``, a separator, a robot, a separator, and ``both`` as the
+    third field, in any case, such as ``db17_r6_both_m11`` or
+    ``db17-R6-both-m11-m12``.
+    """
+    return _BOTH_CLAIM.match(name) is not None
+
+
+def data_folder_name(run_folder: str | Path) -> str:
+    """Return the name of the data folder that holds ``run_folder``.
+
+    The nearest folder at or above ``run_folder`` whose name claims a motor
+    folder, so that a run folder or the data folder itself works. The path is
+    made absolute but not resolved, so a symbolic link keeps its own name.
+    Without such a folder, the folder above ``run_folder``.
+    """
+    path = Path(os.path.abspath(run_folder))
+    for folder in [path, *path.parents]:
+        if is_motor_folder_name(folder.name):
+            return folder.name
+    return path.parent.name
 
 
 def parse_motor_folder(folder: str | Path) -> tuple[str, str]:

@@ -53,6 +53,9 @@ import numpy as np  # noqa: E402
 # Anchored at the repository root, so that a run from another folder never
 # writes into that folder, such as data/raw/; the report includes the figures
 # from results/figures/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from duckiebot_analysis.data import layout  # noqa: E402
+
 FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
 BUILD_DIR = Path(__file__).resolve().parents[1] / "build"
 
@@ -124,17 +127,9 @@ def switch_checks(
     return out
 
 
-def _data_folder(start: Path) -> str:
-    """Name of the nearest db17-... folder at or above `start`, resolved."""
-    for folder in [start, *start.parents]:
-        if folder.name.lower().startswith("db17-"):
-            return folder.name
-    return start.name
-
-
 def _is_simulated(path: Path, simulated: bool) -> bool:
     """A run is simulated if its meta.json says so or it lies under build/."""
-    return simulated or path.resolve().is_relative_to(BUILD_DIR)
+    return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
 
 
 def default_out(csv: Path, simulated: bool) -> Path:
@@ -144,10 +139,9 @@ def default_out(csv: Path, simulated: bool) -> Path:
     holds the CSV, so every group's figures stay apart. A simulated run is no
     record for the report, so its figure goes to build/figures/sim/.
     """
-    csv = csv.resolve()
     if _is_simulated(csv, simulated):
         return BUILD_DIR / "figures" / "sim" / f"{csv.stem}.pdf"
-    return FIGURES_DIR / _data_folder(csv.parent) / f"{csv.stem}.pdf"
+    return FIGURES_DIR / layout.data_folder_name(csv.parent) / f"{csv.stem}.pdf"
 
 
 def main(argv: list[str] | None = None) -> int:

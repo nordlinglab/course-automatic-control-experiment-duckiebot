@@ -45,6 +45,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -57,6 +58,9 @@ import numpy as np  # noqa: E402
 # Anchored at the repository root, so that a run from another folder never
 # writes into that folder, such as data/raw/; the report includes the figures
 # from results/figures/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from duckiebot_analysis.data import layout  # noqa: E402
+
 FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
 BUILD_DIR = Path(__file__).resolve().parents[1] / "build"
 
@@ -105,17 +109,9 @@ def lateral(m: float, x: float, b: float) -> float:
     return m * x**2 / (2 * b)
 
 
-def _data_folder(start: Path) -> str:
-    """Name of the nearest db17-... folder at or above `start`, resolved."""
-    for folder in [start, *start.parents]:
-        if folder.name.lower().startswith("db17-"):
-            return folder.name
-    return start.name
-
-
 def _is_simulated(path: Path, simulated: bool) -> bool:
     """A run is simulated if its meta.json says so or it lies under build/."""
-    return simulated or path.resolve().is_relative_to(BUILD_DIR)
+    return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
 
 
 def default_out(folders: list[Path], simulated: bool) -> Path:
@@ -126,14 +122,14 @@ def default_out(folders: list[Path], simulated: bool) -> Path:
     their number and a short hash of their names, so no two different fits
     share a file. A fit of simulated runs goes to build/figures/sim/.
     """
-    runs = [f.resolve() for f in folders]
-    name = runs[0].name
-    if len(runs) > 1:
-        names = "\n".join(sorted(r.name for r in runs)).encode()
-        name += f"_and_{len(runs) - 1}_more_{hashlib.sha1(names).hexdigest()[:6]}"
-    if any(_is_simulated(r, simulated) for r in runs):
+    names = sorted(Path(os.path.abspath(f)).name for f in folders)
+    name = names[0]
+    if len(names) > 1:
+        digest = hashlib.sha1("\n".join(names).encode()).hexdigest()[:6]
+        name += f"_and_{len(names) - 1}_more_{digest}"
+    if any(_is_simulated(f, simulated) for f in folders):
         return BUILD_DIR / "figures" / "sim" / f"drift_{name}.pdf"
-    return FIGURES_DIR / _data_folder(runs[0].parent) / f"drift_{name}.pdf"
+    return FIGURES_DIR / layout.data_folder_name(folders[0]) / f"drift_{name}.pdf"
 
 
 def main(argv: list[str] | None = None) -> int:

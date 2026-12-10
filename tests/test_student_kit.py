@@ -1638,6 +1638,71 @@ def test_quality_report_skips_a_misnamed_both_wheel_folder(quality_root):
     assert not (wall / "quality.md").exists()
 
 
+def test_data_folder_name_keeps_a_symlinked_folder_name(tmp_path):
+    from duckiebot_analysis.data import layout
+
+    target = tmp_path / "shared" / "Exp3_group3"
+    (target / "R6_T3_run01").mkdir(parents=True)
+    raw = tmp_path / "data" / "raw"
+    raw.mkdir(parents=True)
+    (raw / "db17-r6-both-m11-m12").symlink_to(target)
+    run = raw / "db17-r6-both-m11-m12" / "R6_T3_run01"
+    assert layout.data_folder_name(run) == "db17-r6-both-m11-m12"
+    # The data folder itself, given instead of a run folder.
+    assert layout.data_folder_name(run.parent) == "db17-r6-both-m11-m12"
+    # No db17 folder at all: the folder above the run, as for every script.
+    other = tmp_path / "group3-exp3" / "R6_T3_run01"
+    assert layout.data_folder_name(other) == "group3-exp3"
+
+
+@pytest.mark.parametrize(
+    ("name", "both"),
+    [
+        ("db17-r6-both-m11-m12", True),
+        ("db17_r6_both_m11_m12", True),
+        ("db17-R6-both_m11", True),
+        ("db17-r6-left-m9", False),
+        ("db17-r6-right-m10", False),
+        ("db17-r5-left-m9-both", False),
+        ("notes-both", False),
+    ],
+)
+def test_claims_both_matches_every_spelling_of_a_both_folder(name, both):
+    from duckiebot_analysis.data import layout
+
+    assert layout.claims_both(name) is both
+
+
+@_PROPERTY
+@given(st.text(max_size=40))
+def test_claims_both_implies_a_motor_folder_claim(name):
+    from duckiebot_analysis.data import layout
+
+    if layout.claims_both(name):
+        assert layout.is_motor_folder_name(name)
+
+
+def test_drift_fit_name_does_not_depend_on_argument_order():
+    import drift_fit
+
+    runs = [_WALL / f"R6_T1_run0{i}_20261210" for i in (1, 2, 3)]
+    assert drift_fit.default_out(runs, False) == drift_fit.default_out(
+        runs[::-1], False
+    )
+
+
+def test_quality_report_skips_an_underscore_both_folder_and_names_the_error(
+    quality_root, capsys
+):
+    root, _ = quality_root
+    wall = root / "raw" / "db17_r6_both_m11_m12"
+    (wall / "R6_T1_run01").mkdir(parents=True)
+    assert _quality_report(root) == 0
+    assert not (wall / "quality.md").exists()
+    err = capsys.readouterr().err
+    assert "db17_r6_both_m11_m12" in err and "db17-<robot>" in err
+
+
 def test_figures_of_simulated_runs_go_to_build_not_results():
     import check_run
     import plot_wall_experiment
