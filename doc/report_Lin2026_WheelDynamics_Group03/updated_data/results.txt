@@ -1,3 +1,4 @@
+PART 1. Step responses (E2), per trial
 side  folder             trial            step       w_before  w_after       K  tau_ms
 left  db17-r1-left-m1    20261114_120146  0->0.6         0.00    18.39   30.64     233
 left  db17-r1-left-m1    20261114_120146  0.6->1.0      18.39    27.26   22.18      75
@@ -58,3 +59,20 @@ right 0->0.6       17.00   28.33     203  2
 right 0.6->1.0     25.27   20.69      79  2
 right 1.0->0.6     17.26   20.02     232  2
 right 0.6->0        0.01   28.75      67  2
+
+PART 2. Dead zone from the sweeps (E1), per wheel (|duty|; rest threshold in rad/s)
+side  folder             omega_min fwd_start  fwd_stop bwd_start  bwd_stop
+left  db17-r1-left-m1         0.99      0.32      0.20      0.28      0.20
+left  db17-r5-left-m9         0.13      0.30      0.22     excl.     excl.
+right db17-r1-right-m2        1.17      0.28      0.22      0.30      0.22
+right db17-r5-right-m10       0.69      0.26      0.20      0.28      0.22
+
+Mean over wheels (|duty|):
+side  fwd_start  fwd_stop bwd_start  bwd_stop  wheels(fwd/bwd)
+left       0.31      0.21      0.28      0.20  2/1
+right      0.27      0.21      0.29      0.22  2/2
+
+PART 3. Simplest linear model with dead zone (Exp 3/4, forward): K_dz = omega(0.6) / (0.6 - u_dz)
+side  omega(0.6)   u_dz    K_dz
+left       17.94   0.31   61.87
+right      17.00   0.27   51.50
