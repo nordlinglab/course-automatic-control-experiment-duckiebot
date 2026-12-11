@@ -1726,6 +1726,64 @@ def test_asked_name_is_printed_with_a_rename_hint(capsys):
     assert "rename" in err and "db17-r6-left-m9" in err
 
 
+def test_ask_for_a_both_wheel_folder_rejects_one_wheel(capsys):
+    from duckiebot_analysis.data import layout
+
+    ask = _answers("r6", "left", "m11", "r6", "both", "m11 m12")
+    name = layout.ask_motor_folder_name(Path("x"), ask, position="both")
+    assert name == "db17-r6-both-m11-m12"
+    assert "both" in capsys.readouterr().err
+
+
+def test_rename_hint_names_the_data_folder(capsys):
+    from duckiebot_analysis.data import layout
+
+    run = Path("data/raw/group3/R6_T1_run01")
+    layout.ask_motor_folder_name(run, _answers("r6", "both", "m11 m12"))
+    err = capsys.readouterr().err
+    assert f"rename {run.parent} to db17-r6-both-m11-m12" in err
+
+
+def test_ask_says_what_is_wrong_with_a_misnamed_db17_folder(capsys):
+    from duckiebot_analysis.data import layout
+
+    run = Path("data/raw/db17-r6-both-m11/R1")
+    layout.ask_motor_folder_name(run, _answers("r6", "both", "m11 m12"))
+    assert "'db17-r6-both-m11' is not of the form" in capsys.readouterr().err
+
+
+def test_ask_without_standard_input_ends_like_end_of_input():
+    from duckiebot_analysis.data import layout
+
+    def no_stdin(prompt):
+        raise RuntimeError("input(): lost sys.stdin")
+
+    with pytest.raises(EOFError):
+        layout.ask_motor_folder_name(Path("x"), no_stdin)
+
+
+@pytest.mark.parametrize("error", [EOFError, KeyboardInterrupt])
+def test_unanswered_question_gives_exit_code_2_and_the_form(error, capsys):
+    from duckiebot_analysis.data import layout
+
+    def unanswered():
+        raise error
+
+    assert layout.out_or_none(unanswered) is None
+    err = capsys.readouterr().err
+    assert "db17-<robot>-both-<left motor>-<right motor>" in err and "--out" in err
+    assert layout.out_or_none(lambda: Path("f.pdf")) == Path("f.pdf")
+
+
+def test_drift_fits_of_copies_of_the_same_runs_differ():
+    import drift_fit
+
+    runs = [f"db17-r6-both-m11-m12/R6_T1_run0{i}" for i in (1, 2)]
+    a = drift_fit.default_out([Path("data/raw") / r for r in runs], False)
+    b = drift_fit.default_out([Path("old") / r for r in runs], False)
+    assert a != b
+
+
 def test_ask_motor_folder_name_stops_at_end_of_input():
     from duckiebot_analysis.data import layout
 
@@ -1805,10 +1863,14 @@ def test_drift_fit_name_does_not_depend_on_where_the_repository_is(
 ):
     import drift_fit
 
+    # The hash covers the path inside the repository, never the clone's place.
+    root = drift_fit.FIGURES_DIR.parents[1]
     runs = [Path(f"data/raw/db17-r6-both-m11-m12/R6_T1_run0{i}") for i in (1, 2)]
+    monkeypatch.chdir(root)
     here = drift_fit.default_out(runs, False).name
     monkeypatch.chdir(tmp_path)
-    assert drift_fit.default_out(runs, False).name == here
+    assert drift_fit.default_out([root / r for r in runs], False).name == here
+    assert drift_fit._repository_path(root / runs[0]) == runs[0].as_posix()
 
 
 def test_drift_fit_name_does_not_depend_on_argument_order():

@@ -112,6 +112,14 @@ def lateral(m: float, x: float, b: float) -> float:
     return m * x**2 / (2 * b)
 
 
+def _repository_path(folder: Path) -> str:
+    path = Path(os.path.abspath(folder))
+    try:
+        return path.relative_to(FIGURES_DIR.parents[1]).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
 def _is_simulated(path: Path, simulated: bool) -> bool:
     """A run is simulated if its meta.json says so or it lies under build/."""
     return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
@@ -124,7 +132,7 @@ def default_out(
 
     The runs sit in data/raw/<data folder>/<run>/, so one folder per data
     folder keeps every group's figures apart. A fit of several runs carries
-    their number and a short hash of their data folder and run names, so no
+    their number and a short hash of their paths in the repository, so no
     two different fits share a file. The first run in name order decides the
     data folder; without a db17 name, it asks for one. A fit of simulated
     runs goes to build/figures/sim/.
@@ -145,18 +153,15 @@ def default_out(
     names = [Path(os.path.abspath(f)).name for f in ordered]
     name = names[0]
     if len(names) > 1:
-        # The data folder and run names, not the full paths, so that the name
-        # is the same in every clone.
-        runs = "\n".join(
-            f"{Path(os.path.abspath(f)).parent.name}/{Path(os.path.abspath(f)).name}"
-            for f in ordered
-        )
+        # Paths relative to the repository, so that the name is the same in
+        # every clone; a run outside it keeps its full path.
+        runs = "\n".join(_repository_path(f) for f in ordered)
         digest = hashlib.sha1(runs.encode()).hexdigest()[:6]
         name += f"_and_{len(names) - 1}_more_{digest}"
     if any(_is_simulated(f, simulated) for f in folders):
         return BUILD_DIR / "figures" / "sim" / f"drift_{name}.pdf"
     data = layout.data_folder_name(ordered[0])
-    data = data or layout.ask_motor_folder_name(ordered[0], ask)
+    data = data or layout.ask_motor_folder_name(ordered[0], ask, position="both")
     return FIGURES_DIR / data / f"drift_{name}.pdf"
 
 
@@ -237,15 +242,8 @@ def main(argv: list[str] | None = None) -> int:
     ax.legend(fontsize=7)
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    try:
-        out = a.out or default_out(a.folders, simulated)
-    except (EOFError, KeyboardInterrupt, RuntimeError):
-        # RuntimeError: input() without a standard input, as in some editors.
-        print(
-            "\nerror: no motor folder name was given; name the data folder "
-            "db17-<robot>-both-<left motor>-<right motor>, or give --out",
-            file=sys.stderr,
-        )
+    out = a.out or layout.out_or_none(lambda: default_out(a.folders, simulated))
+    if out is None:
         return 2
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)

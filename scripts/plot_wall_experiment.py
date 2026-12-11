@@ -212,7 +212,7 @@ def default_out(
     if _is_simulated(folder, simulated):
         return BUILD_DIR / "figures" / "sim" / name
     data = layout.data_folder_name(folder)
-    data = data or layout.ask_motor_folder_name(folder, ask)
+    data = data or layout.ask_motor_folder_name(folder, ask, position="both")
     return FIGURES_DIR / data / name
 
 
@@ -237,15 +237,10 @@ def main(argv: list[str] | None = None) -> int:
         sys.exit(f"no exp1_duty*.csv, exp2_manual.csv or exp3_pid.csv in {a.folder}")
     meta_path = a.folder / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
-    try:
-        out = a.out or default_out(a.folder, bool(meta.get("simulated")))
-    except (EOFError, KeyboardInterrupt, RuntimeError):
-        # RuntimeError: input() without a standard input, as in some editors.
-        print(
-            "\nerror: no motor folder name was given; name the data folder "
-            "db17-<robot>-both-<left motor>-<right motor>, or give --out",
-            file=sys.stderr,
-        )
+    out = a.out or layout.out_or_none(
+        lambda: default_out(a.folder, bool(meta.get("simulated")))
+    )
+    if out is None:
         return 2
     plot(a.folder, runs, meta, out)
     print(f"wrote {out}")

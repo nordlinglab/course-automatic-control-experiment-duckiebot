@@ -154,7 +154,7 @@ def default_out(csv: Path, simulated: bool, ask: Callable[[str], str] = input) -
     if _is_simulated(csv, simulated):
         return BUILD_DIR / "figures" / "sim" / f"{csv.stem}.pdf"
     folder = layout.data_folder_name(csv.parent)
-    folder = folder or layout.ask_motor_folder_name(csv.parent, ask)
+    folder = folder or layout.ask_motor_folder_name(csv.parent, ask, position="both")
     return FIGURES_DIR / folder / f"{csv.stem}.pdf"
 
 
@@ -257,15 +257,10 @@ def main(argv: list[str] | None = None) -> int:
     fig.tight_layout()
     # A figure is derived, not raw data, so it goes to results/figures/, not
     # data/raw/, where raw data is only added and never deleted or overwritten.
-    try:
-        out = a.out or default_out(a.csv, bool(meta.get("simulated")))
-    except (EOFError, KeyboardInterrupt, RuntimeError):
-        # RuntimeError: input() without a standard input, as in some editors.
-        print(
-            "\nerror: no motor folder name was given; name the data folder "
-            "db17-<robot>-both-<left motor>-<right motor>, or give --out",
-            file=sys.stderr,
-        )
+    out = a.out or layout.out_or_none(
+        lambda: default_out(a.csv, bool(meta.get("simulated")))
+    )
+    if out is None:
         return 2
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)

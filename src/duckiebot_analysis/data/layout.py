@@ -86,8 +86,8 @@ MEASUREMENT_COLUMNS = (
 # \Z, not $, which also matches before a final newline.
 _ROBOT = re.compile(r"^[a-z0-9]+\Z")
 # db17 in every folder pattern below is the Duckiebot model the course uses now,
-# DB17. If another model of robot is used, its identifier replaces db17 in these
-# patterns, in the README, and in the protocols.
+# DB17. If another model of robot is used, its identifier replaces every
+# occurrence of db17 in src/, scripts/, tests/, the README, and the protocols.
 # Any name that claims to be a motor folder, valid or not, so that a misnamed
 # one is reported instead of being taken for an unrelated folder.
 _FOLDER_CLAIM = re.compile(
@@ -249,42 +249,77 @@ def data_folder_name(run_folder: str | Path) -> str | None:
 
 
 def ask_motor_folder_name(
-    run_folder: str | Path, ask: Callable[[str], str] = input
+    run_folder: str | Path,
+    ask: Callable[[str], str] = input,
+    position: str | None = None,
 ) -> str:
     """Ask for the Duckiebot, wheel side, and motor ids, and return the name.
 
     Asks again until the answers make a valid motor folder name, such as
-    db17-r6-left-m9 or db17-r6-both-m11-m12.
+    db17-r6-left-m9 or db17-r6-both-m11-m12, with side ``position`` if given.
 
     Raises:
         EOFError: If input ends before a valid name, as when it is not a
-            terminal.
+            terminal or there is no standard input.
     """
+    folder = Path(run_folder)
+    for name in (folder.name, folder.parent.name):
+        if is_motor_folder_name(name):
+            try:
+                parse_motor_folder(name)
+            except ValueError as exc:
+                print(f"error: {exc}", file=sys.stderr)
     print(
         f"{run_folder}: neither this folder nor the one above it is named "
         "db17-<robot>-<side>-<motor> or db17-<robot>-both-<left motor>-"
         "<right motor>, so name the Duckiebot and motor:",
         file=sys.stderr,
     )
+
+    def answer(prompt: str) -> str:
+        try:
+            return ask(prompt)
+        except RuntimeError as exc:  # input() without a standard input
+            raise EOFError(str(exc)) from exc
+
     while True:
-        robot = ask("Duckiebot name, such as r6: ").strip().lower()
-        side = ask("Wheel side, left, right, or both: ").strip().lower()
-        motors = ask(
+        robot = answer("Duckiebot name, such as r6: ").strip().lower()
+        side = answer("Wheel side, left, right, or both: ").strip().lower()
+        motors = answer(
             "Motor id, such as m9, or the left and right motor for both, "
             "such as m11 m12: "
         )
         name = "-".join(["db17", robot, side, *motors.lower().split()])
         try:
             parse_motor_folder(name)
+            if position is not None and side != position:
+                raise ValueError(f"these runs use the side {position}")
         except ValueError as exc:
             print(f"error: {exc}; try again", file=sys.stderr)
             continue
         print(
-            f"figures go to {name}; rename the data folder {name} so that "
+            f"figures go to {name}; rename {folder.parent} to {name} so that "
             "the next run finds it without asking",
             file=sys.stderr,
         )
         return name
+
+
+def out_or_none(default_out: Callable[[], Path]) -> Path | None:
+    """Return ``default_out()``, or None after an error if no name was given.
+
+    The script then exits with code 2. Only an unanswered question, end of
+    input or Ctrl-C, is caught; any other error propagates.
+    """
+    try:
+        return default_out()
+    except (EOFError, KeyboardInterrupt):
+        print(
+            "\nerror: no motor folder name was given; name the data folder "
+            "db17-<robot>-both-<left motor>-<right motor>, or give --out",
+            file=sys.stderr,
+        )
+        return None
 
 
 def include_path(out: str | Path, figures_dir: Path) -> str | None:
