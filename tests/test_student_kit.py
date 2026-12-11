@@ -1752,8 +1752,22 @@ def test_hint_names_only_the_folder_to_put_the_runs_in(folder, capsys):
 
     layout.ask_motor_folder_name(Path(folder), _answers("r6", "both", "m11 m12"))
     err = capsys.readouterr().err
-    assert "put the run folders in data/raw/db17-r6-both-m11-m12/" in err
+    assert "put the runs, run folders or CSV files, in " in err
+    assert "data/raw/db17-r6-both-m11-m12/" in err
     assert "rename" not in err
+
+
+@pytest.mark.parametrize("bad", ["db17-r6-both-m11", "db17-r6-m11-m12"])
+def test_ask_says_what_is_wrong_with_a_misnamed_db17_folder(
+    bad, tmp_path, monkeypatch, capsys
+):
+    from duckiebot_analysis.data import layout
+
+    run = tmp_path / bad / "R1"
+    run.mkdir(parents=True)
+    monkeypatch.chdir(run)
+    layout.ask_motor_folder_name(Path("."), _answers("r6", "both", "m11 m12"))
+    assert f"'{bad}' is not of the form" in capsys.readouterr().err
 
 
 def test_drift_fit_notes_runs_from_several_folders(capsys):
