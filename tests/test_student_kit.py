@@ -1752,8 +1752,10 @@ def test_hint_names_only_the_folder_to_put_the_runs_in(folder, capsys):
 
     layout.ask_motor_folder_name(Path(folder), _answers("r6", "both", "m11 m12"))
     err = capsys.readouterr().err
-    assert "move every run of this Duckiebot with these motors into " in err
-    assert "data/raw/db17-r6-both-m11-m12/" in err
+    assert (
+        "move every run of this Duckiebot with these motors into "
+        "data/raw/db17-r6-both-m11-m12/ of the repository"
+    ) in err
     assert "each as its run folder with all its files" in err
     assert "a loose CSV with its _meta.json in a folder named after the run" in err
     assert "holds the CSV" not in err
@@ -1810,11 +1812,12 @@ def test_drift_fit_says_to_delete_the_figure_written_before_the_move(capsys):
     import drift_fit
 
     runs = [Path("data/raw/group3/R1"), Path("data/raw/group3/R2")]
-    drift_fit.default_out(runs, False, _answers("r6", "both", "m11 m12"))
-    assert "delete this figure" in capsys.readouterr().err
-    # One run keeps its file name after the move, so nothing is to be deleted.
-    drift_fit.default_out(runs[:1], False, _answers("r6", "both", "m11 m12"))
-    assert "delete this figure" not in capsys.readouterr().err
+    # One run or several: the name may change, as for a fit of ~/Downloads,
+    # so the note says to delete the old figure only if the new name differs.
+    note = "delete this figure if the new one has another file name"
+    for fit in (runs, runs[:1]):
+        drift_fit.default_out(fit, False, _answers("r6", "both", "m11 m12"))
+        assert note in capsys.readouterr().err
 
 
 def test_drift_fit_notes_runs_from_several_folders(capsys):

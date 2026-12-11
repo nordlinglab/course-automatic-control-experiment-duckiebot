@@ -182,14 +182,13 @@ def default_out(
                 file=sys.stderr,
             )
         data = layout.ask_motor_folder_name(ordered[0], ask, position="both")
-        if len(ordered) > 1:
-            # Only a fit of several runs hashes their paths, which the move
-            # changes; one run's figure keeps its name and is overwritten.
-            print(
-                "note: after the move, run the fit again and delete this "
-                "figure, since the new one gets another file name",
-                file=sys.stderr,
-            )
+        # The move can change the name: a fit of several runs hashes their
+        # paths, and a fit of a folder of loose CSVs is named after it.
+        print(
+            "note: after the move, run the fit again, and delete this figure "
+            "if the new one has another file name",
+            file=sys.stderr,
+        )
     return FIGURES_DIR / data / f"drift_{name}.pdf"
 
 
