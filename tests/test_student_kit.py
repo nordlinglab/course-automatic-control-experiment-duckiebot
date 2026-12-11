@@ -1818,6 +1818,52 @@ def test_default_out_prints_no_delete_note_before_the_figure_exists(capsys):
     assert "delete" not in capsys.readouterr().err
 
 
+def _run_wall_main(name, tmp_path, monkeypatch, folder, extra=()):
+    """Run a wall script's main on ``folder``, answering the question on stdin.
+
+    The figures go to the test's own results/figures/; plotting and the CSV
+    reader are replaced, since only the messages are tested.
+    """
+    import importlib
+    import io
+
+    import numpy as np
+
+    module = importlib.import_module(name)
+    monkeypatch.setattr(module, "FIGURES_DIR", tmp_path / "results" / "figures")
+    monkeypatch.setattr("sys.stdin", io.StringIO("r6\n\nm11 m12\n"))
+    if name == "plot_wall_experiment":
+        monkeypatch.setattr(module, "plot", lambda *args: None)
+        argv = [str(folder), *extra]
+    else:
+        t = np.linspace(0.0, 5.0, 30)
+        monkeypatch.setattr(module, "load", lambda *args: (t, 300.0 - 2.0 * t))
+        argv = [str(folder), "--speed-mps", "0.2", *extra]
+    return module.main(argv)
+
+
+@pytest.mark.parametrize("name", ["plot_wall_experiment", "drift_fit"])
+def test_main_prints_the_move_note_after_the_include_line(
+    name, tmp_path, monkeypatch, capsys
+):
+    loose = tmp_path / "Downloads"
+    loose.mkdir()
+    (loose / "exp1_duty0.5.csv").write_text("t\n", encoding="utf-8")
+    assert _run_wall_main(name, tmp_path, monkeypatch, loose) == 0
+    out, err = capsys.readouterr()
+    assert "wrote " in out and "include in the report as: " in out
+    assert "delete " in err and "replace db17-r6-both-m11-m12/" in err
+    # With --out, or a db17 folder, nothing is asked and no note is printed.
+    figure = str(tmp_path / "f.pdf")
+    assert _run_wall_main(name, tmp_path, monkeypatch, loose, ["--out", figure]) == 0
+    assert "delete " not in capsys.readouterr().err
+    named = tmp_path / "data" / "raw" / "db17-r6-both-m11-m12" / "R1"
+    named.mkdir(parents=True)
+    (named / "exp1_duty0.5.csv").write_text("t\n", encoding="utf-8")
+    assert _run_wall_main(name, tmp_path, monkeypatch, named) == 0
+    assert "delete " not in capsys.readouterr().err
+
+
 def test_note_after_the_move_names_the_figure_and_the_include(capsys):
     from duckiebot_analysis.data import layout
 

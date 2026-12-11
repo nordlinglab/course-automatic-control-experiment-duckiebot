@@ -318,7 +318,7 @@ def ask_motor_folder_name(
         return name
 
 
-def note_rename_after_move(out: Path, include: str | None) -> None:
+def note_rename_after_move(out: Path, include: str) -> None:
     """Print, after ``out`` is written, what to do if the move renames it.
 
     A figure named after the folder given, or hashed from the runs' paths,
