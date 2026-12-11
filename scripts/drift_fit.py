@@ -124,8 +124,17 @@ def default_out(
 
     The runs sit in data/raw/<data folder>/<run>/, so one folder per data
     folder keeps every group's figures apart. A fit of several runs carries
-    their number and a short hash of their paths, so no two different fits
-    share a file. A fit of simulated runs goes to build/figures/sim/.
+    their number and a short hash of their data folder and run names, so no
+    two different fits share a file. The first run in name order decides the
+    data folder; without a db17 name, it asks for one. A fit of simulated
+    runs goes to build/figures/sim/.
+
+    Args:
+        ask: Reads one answer, input by default, used only when neither the
+            folder nor the one above it has a valid db17 name.
+
+    Raises:
+        EOFError: If input ends before a valid name is given.
     """
     # By name, then by full path, so runs with the same name in different
     # data folders still give one output folder for every argument order.
@@ -136,8 +145,13 @@ def default_out(
     names = [Path(os.path.abspath(f)).name for f in ordered]
     name = names[0]
     if len(names) > 1:
-        paths = "\n".join(os.path.abspath(f) for f in ordered)
-        digest = hashlib.sha1(paths.encode()).hexdigest()[:6]
+        # The data folder and run names, not the full paths, so that the name
+        # is the same in every clone.
+        runs = "\n".join(
+            f"{Path(os.path.abspath(f)).parent.name}/{Path(os.path.abspath(f)).name}"
+            for f in ordered
+        )
+        digest = hashlib.sha1(runs.encode()).hexdigest()[:6]
         name += f"_and_{len(names) - 1}_more_{digest}"
     if any(_is_simulated(f, simulated) for f in folders):
         return BUILD_DIR / "figures" / "sim" / f"drift_{name}.pdf"
@@ -225,10 +239,11 @@ def main(argv: list[str] | None = None) -> int:
     fig.tight_layout()
     try:
         out = a.out or default_out(a.folders, simulated)
-    except EOFError:
+    except (EOFError, KeyboardInterrupt, RuntimeError):
+        # RuntimeError: input() without a standard input, as in some editors.
         print(
-            "error: no motor folder name was given; name the data folder "
-            "db17-<robot>-<side>-<motor>, or give --out",
+            "\nerror: no motor folder name was given; name the data folder "
+            "db17-<robot>-both-<left motor>-<right motor>, or give --out",
             file=sys.stderr,
         )
         return 2

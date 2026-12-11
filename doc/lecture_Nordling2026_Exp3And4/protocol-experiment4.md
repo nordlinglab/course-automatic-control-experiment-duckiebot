@@ -138,6 +138,9 @@ straight: within +-20 mm of 300 mm over the last 1.5 m of each segment
   seg 0  F1: 2.98 m, worst   9.9 mm -> PASS
 ```
 It also writes a PDF with distance and duties against time: for a robot run to `results/figures/db17-<robot>-both-<left motor>-<right motor>/<run_id>.pdf`, and for a simulated run to `build/figures/sim/<run_id>.pdf`, because only figures of the report go to `results/`.
+If neither the CSV's folder nor the folder above it has such a name, the script asks for the Duckiebot name, the wheel side, and the motor ids.
+`db17` names the Duckiebot model the course uses now, DB17; if another model of robot is used, its identifier replaces `db17` in every folder name.
+It prints `include in the report as: <path>`: give that path to `\includegraphics` in your report.
 If the simulation fails, change the design, not the criterion.
 *Why:* the simulation uses the same controller code as the robot, so a design that fails here will fail on the robot.
 

@@ -1680,6 +1680,9 @@ def test_data_folder_name_keeps_a_symlinked_folder_name(tmp_path):
     assert layout.data_folder_name(raw / "group3-exp3" / "R6_T3_run01") is None
     far = tmp_path / "db17-both-backups" / "x" / "group3" / "R6_T3_run01"
     assert layout.data_folder_name(far) is None
+    # A misnamed db17 folder is not used as it is: the script asks.
+    for bad in ("db17_r6_both_m11_m12", "db17-R6-both-m11", "db17-r6-left-m1_old"):
+        assert layout.data_folder_name(tmp_path / bad / "R1") is None
 
 
 def _answers(*replies):
@@ -1712,6 +1715,15 @@ def test_ask_motor_folder_name_builds_a_valid_name(replies, name, capsys):
 
     assert layout.ask_motor_folder_name(Path("x"), _answers(*replies)) == name
     assert "db17" in capsys.readouterr().err
+
+
+def test_asked_name_is_printed_with_a_rename_hint(capsys):
+    from duckiebot_analysis.data import layout
+
+    layout.ask_motor_folder_name(Path("x"), _answers("r6", "left", "m9"))
+    err = capsys.readouterr().err
+    assert "db17-<robot>-both-<left motor>-<right motor>" in err
+    assert "rename" in err and "db17-r6-left-m9" in err
 
 
 def test_ask_motor_folder_name_stops_at_end_of_input():
@@ -1786,6 +1798,17 @@ def test_drift_fits_of_same_named_runs_in_other_folders_differ():
     a = [r0, Path("data/raw/db17-r7-both-m3-m4/R1")]
     b = [r0, Path("data/raw/db17-r8-both-m5-m6/R1")]
     assert drift_fit.default_out(a, False) != drift_fit.default_out(b, False)
+
+
+def test_drift_fit_name_does_not_depend_on_where_the_repository_is(
+    tmp_path, monkeypatch
+):
+    import drift_fit
+
+    runs = [Path(f"data/raw/db17-r6-both-m11-m12/R6_T1_run0{i}") for i in (1, 2)]
+    here = drift_fit.default_out(runs, False).name
+    monkeypatch.chdir(tmp_path)
+    assert drift_fit.default_out(runs, False).name == here
 
 
 def test_drift_fit_name_does_not_depend_on_argument_order():

@@ -85,6 +85,9 @@ MEASUREMENT_COLUMNS = (
 
 # \Z, not $, which also matches before a final newline.
 _ROBOT = re.compile(r"^[a-z0-9]+\Z")
+# db17 in every folder pattern below is the Duckiebot model the course uses now,
+# DB17. If another model of robot is used, its identifier replaces db17 in these
+# patterns, in the README, and in the protocols.
 # Any name that claims to be a motor folder, valid or not, so that a misnamed
 # one is reported instead of being taken for an unrelated folder.
 _FOLDER_CLAIM = re.compile(
@@ -227,16 +230,21 @@ def claims_both(name: str) -> bool:
 def data_folder_name(run_folder: str | Path) -> str | None:
     """Return the name of the folder that ``run_folder``'s figures go in.
 
-    ``run_folder`` itself or the folder above it, whichever first claims a
-    motor folder, so that a run folder or the data folder may be given; None
-    if neither does, and the script asks with :func:`ask_motor_folder_name`.
+    ``run_folder`` itself or the folder above it, whichever first has a valid
+    motor folder name, so that a run folder or the data folder may be given;
+    None if neither does, and the script asks with
+    :func:`ask_motor_folder_name`, so that figures never go to a folder with
+    a misnamed name.
     The path is made absolute but not resolved, so a symbolic link keeps its
     name.
     """
     path = Path(os.path.abspath(run_folder))
     for folder in (path, path.parent):
-        if is_motor_folder_name(folder.name):
-            return folder.name
+        try:
+            parse_motor_folder(folder.name)
+        except ValueError:
+            continue
+        return folder.name
     return None
 
 
@@ -254,7 +262,8 @@ def ask_motor_folder_name(
     """
     print(
         f"{run_folder}: neither this folder nor the one above it is named "
-        "db17-<robot>-<side>-<motor>, so name the Duckiebot and motor:",
+        "db17-<robot>-<side>-<motor> or db17-<robot>-both-<left motor>-"
+        "<right motor>, so name the Duckiebot and motor:",
         file=sys.stderr,
     )
     while True:
@@ -270,6 +279,11 @@ def ask_motor_folder_name(
         except ValueError as exc:
             print(f"error: {exc}; try again", file=sys.stderr)
             continue
+        print(
+            f"figures go to {name}; rename the data folder {name} so that "
+            "the next run finds it without asking",
+            file=sys.stderr,
+        )
         return name
 
 

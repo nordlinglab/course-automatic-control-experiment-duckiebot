@@ -213,6 +213,7 @@ Run it again with the three `T2` folders; the figure is named after the runs, so
 Every script prints `include in the report as: <path>`: give that path to `\includegraphics` in your report.
 A script files each figure under the name of your data folder, such as `db17-r6-both-m11-m12`, found from the run folder you give or the folder above it;
 if neither has such a name, it asks for the Duckiebot name, the wheel side, and the motor ids.
+`db17` names the Duckiebot model the course uses now, DB17; if another model of robot is used, its identifier replaces `db17` in every folder name.
 List every folder by name: PowerShell and Command Prompt don't expand `*` for Python.
 
 *Why:* the fit turns each run's distance curve into one number, the wheel-speed mismatch m, so you can compare runs, tasks and your prediction.

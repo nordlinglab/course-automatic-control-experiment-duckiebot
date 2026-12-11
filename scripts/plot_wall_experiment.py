@@ -198,7 +198,15 @@ def default_out(
     """Default figure of a run folder data/raw/<data folder>/<run>/.
 
     One folder per data folder under results/figures/ keeps every group's
-    figures apart; a simulated run is no record, so it goes to build/.
+    figures apart; without a db17 name, it asks for one. A simulated run is
+    no record, so it goes to build/.
+
+    Args:
+        ask: Reads one answer, input by default, used only when neither the
+            folder nor the one above it has a valid db17 name.
+
+    Raises:
+        EOFError: If input ends before a valid name is given.
     """
     name = f"wall_experiment_{Path(os.path.abspath(folder)).name}.pdf"
     if _is_simulated(folder, simulated):
@@ -231,10 +239,11 @@ def main(argv: list[str] | None = None) -> int:
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
     try:
         out = a.out or default_out(a.folder, bool(meta.get("simulated")))
-    except EOFError:
+    except (EOFError, KeyboardInterrupt, RuntimeError):
+        # RuntimeError: input() without a standard input, as in some editors.
         print(
-            "error: no motor folder name was given; name the data folder "
-            "db17-<robot>-<side>-<motor>, or give --out",
+            "\nerror: no motor folder name was given; name the data folder "
+            "db17-<robot>-both-<left motor>-<right motor>, or give --out",
             file=sys.stderr,
         )
         return 2

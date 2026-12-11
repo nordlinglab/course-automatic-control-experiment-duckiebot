@@ -139,8 +139,17 @@ def default_out(csv: Path, simulated: bool, ask: Callable[[str], str] = input) -
     """Default figure of a run: one folder per data folder under results/figures/.
 
     The folder is named after the data folder, data/raw/<data folder>/, that
-    holds the CSV, so every group's figures stay apart. A simulated run is no
-    record for the report, so its figure goes to build/figures/sim/.
+    holds the CSV, or the CSV's folder if that is the data folder, so every
+    group's figures stay apart; without such a name, it asks for one. A
+    simulated run is no record for the report, so its figure goes to
+    build/figures/sim/.
+
+    Args:
+        ask: Reads one answer, input by default, used only when neither the
+            folder nor the one above it has a valid db17 name.
+
+    Raises:
+        EOFError: If input ends before a valid name is given.
     """
     if _is_simulated(csv, simulated):
         return BUILD_DIR / "figures" / "sim" / f"{csv.stem}.pdf"
@@ -250,10 +259,11 @@ def main(argv: list[str] | None = None) -> int:
     # data/raw/, where raw data is only added and never deleted or overwritten.
     try:
         out = a.out or default_out(a.csv, bool(meta.get("simulated")))
-    except EOFError:
+    except (EOFError, KeyboardInterrupt, RuntimeError):
+        # RuntimeError: input() without a standard input, as in some editors.
         print(
-            "error: no motor folder name was given; name the data folder "
-            "db17-<robot>-<side>-<motor>, or give --out",
+            "\nerror: no motor folder name was given; name the data folder "
+            "db17-<robot>-both-<left motor>-<right motor>, or give --out",
             file=sys.stderr,
         )
         return 2

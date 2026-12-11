@@ -111,6 +111,7 @@ Replace every `<...>` including the angle brackets.
 
 | Example | Replace with | Where it appears |
 |---|---|---|
+| `db17` | the model of the robot: DB17, the Duckiebot model the course uses now, so keep it; if another model of robot is used, its identifier replaces `db17` | `db17-r5-left-m9` |
 | `R5`, `r5` | your robot, `R1` to `R8`, written on the robot; upper case in Pi commands, labels, and video names, lower case in folder names | `--robot R5`, `R5-L-m9`, `db17-r5-left-m9` |
 | `m9`, `m10` | the numbers written on your left and right motors, `m1` to `m16` | `--motor m9`, `R5-L-m9`, `R5-R-m10` |
 | `L`, `left` and `R`, `right` | the wheel a motor drives, seen from behind the robot driving forward | `--side L`, `R5-L-m9`, `db17-r5-left-m9` |
