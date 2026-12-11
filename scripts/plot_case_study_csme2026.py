@@ -23,8 +23,8 @@ db17-cherry-left-m5, label R3-L). It writes fig-*.pdf into the figures
 folder, by default results/figures/case_study_csme2026/, and the LaTeX macros
 of all reported numbers into the macro file, by default
 results/tables/results-<side>-<motor>.tex, such as
-results/tables/results-left-m9.tex, and results.tex in the figures folder for
-the article. Both folders are at the root of the repository, because the
+results/tables/results-left-m9.tex, and results/tables/results.tex for the
+article. Both folders are at the root of the repository, because the
 report includes the figures and inputs the macro files from there. A report
 reads each number of a student's motor folder as
 \\result{<quantity>}{<side>-<motor>}, such as \\result{UpSixGain}{left-m9}, so
@@ -208,7 +208,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         help="LaTeX macro file to write (default: "
         "results/tables/results-<side>-<motor>.tex of the repository; "
-        "<figures>/results.tex for the article)",
+        "results/tables/results.tex for the article)",
     )
     p.add_argument(
         "--debug",
@@ -276,8 +276,7 @@ def default_macro_file(folder: str) -> str:
     """Return the name of the macro file written without --macros.
 
     results-<side>-<motor>.tex, such as results-left-m9.tex, as the README
-    names it, written to TABLES_DIR; results.tex for the article's folder,
-    written beside its figures.
+    names it; results.tex for the article's folder. Both go to TABLES_DIR.
 
     Raises:
         ValueError: If folder is not a one-wheel motor folder name.
@@ -335,9 +334,8 @@ def _run(
     figures = args.figures
     if args.macros is not None:
         macros = args.macros
-    elif config is None or config.folder == MOTOR:
-        # The article's results.tex stays beside its figures, as before.
-        macros = figures / "results.tex"
+    elif config is None:
+        macros = TABLES_DIR / "results.tex"
     else:
         macros = TABLES_DIR / default_macro_file(config.folder)
     cs = None

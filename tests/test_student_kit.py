@@ -278,6 +278,16 @@ def test_student_scripts_cite_no_missing_data_readme():
 # ------------------------------------------------- case study on synthetic data
 
 
+@pytest.fixture(autouse=True)
+def tables_dir(tmp_path, monkeypatch):
+    """results/tables/ of the repository, moved into the test's own folder."""
+    import plot_case_study_csme2026 as script
+
+    tables = tmp_path / "results" / "tables"
+    monkeypatch.setattr(script, "TABLES_DIR", tables)
+    return tables
+
+
 def _run_plot_script(data: Path, figures: Path):
     import subprocess
 
@@ -290,6 +300,8 @@ def _run_plot_script(data: Path, figures: Path):
             str(data),
             "--figures",
             str(figures),
+            "--macros",
+            str(figures / "results.tex"),
         ],
         cwd=root,
         capture_output=True,
@@ -1356,15 +1368,19 @@ def _pdfs(folder: Path) -> list[str]:
 @pytest.mark.parametrize(
     "name", [n for n in FIGURE_NAMES if n not in ("wheel-overlay", "methods")]
 )
-def test_figure_option_draws_only_that_figure(synthetic_data, tmp_path, name, capsys):
+def test_figure_option_draws_only_that_figure(
+    synthetic_data, tmp_path, name, capsys, tables_dir
+):
     import plot_case_study_csme2026 as script
 
     figures = tmp_path / "figures"
     argv = ["--data", str(synthetic_data), "--figures", str(figures)]
     assert script.main([*argv, "--figure", name]) == 0, capsys.readouterr().err
     assert _pdfs(figures) == [f"fig-{name}.pdf"]
-    # All macros are written, so the report stays consistent.
-    text = (figures / "results.tex").read_text(encoding="utf-8")
+    # All macros are written, so the report stays consistent, and the
+    # article's macro file goes to results/tables/, not beside its figures.
+    assert not (figures / "results.tex").exists()
+    text = (tables_dir / "results.tex").read_text(encoding="utf-8")
     assert "\\newcommand{\\StopDuty}{0.10}" in text
     lines = capsys.readouterr().out.splitlines()
     # One line names the figure and what it shows.
@@ -1539,8 +1555,10 @@ def test_default_macro_file_is_named_by_side_and_motor(tmp_path, monkeypatch):
     assert not (figures / "results.tex").exists()
 
 
-def test_default_output_folders_are_results_at_the_repository_root():
+def test_default_output_folders_are_results_at_the_repository_root(monkeypatch):
     import plot_case_study_csme2026 as script
+
+    monkeypatch.undo()  # the real TABLES_DIR, not the tables_dir fixture's
 
     root = Path(script.__file__).resolve().parents[1]
     assert script.TABLES_DIR == root / "results" / "tables"
@@ -2030,7 +2048,9 @@ def test_run_draws_the_names_main_chose(tmp_path, capsys):
     assert _pdfs(figures) == ["fig-methods.pdf"]
 
 
-def test_without_figure_option_all_figures_are_drawn(synthetic_data, tmp_path, capsys):
+def test_without_figure_option_all_figures_are_drawn(
+    synthetic_data, tmp_path, capsys, tables_dir
+):
     import plot_case_study_csme2026 as script
 
     figures = tmp_path / "figures"
@@ -2039,4 +2059,4 @@ def test_without_figure_option_all_figures_are_drawn(synthetic_data, tmp_path, c
     assert script.main(argv) == 0
     drawn = [f"fig-{n}.pdf" for n in FIGURE_NAMES if n != "wheel-overlay"]
     assert _pdfs(figures) == sorted(drawn)
-    assert (figures / "results.tex").is_file()
+    assert (tables_dir / "results.tex").is_file()
