@@ -185,17 +185,6 @@ def plot(folder: Path, runs: dict[str, Any], meta: dict[str, Any], out: Path) ->
     plt.close(fig)
 
 
-def include_path(out: Path) -> str | None:
-    """The path to give \\includegraphics, relative to results/figures/.
-
-    None for a figure outside results/figures/, such as one in build/.
-    """
-    try:
-        return Path(os.path.abspath(out)).relative_to(FIGURES_DIR).as_posix()
-    except ValueError:
-        return None
-
-
 def _is_simulated(path: Path, simulated: bool) -> bool:
     """A run is simulated if its meta.json says so or it lies under build/."""
     return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
@@ -237,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
     out = a.out or default_out(a.folder, bool(meta.get("simulated")))
     plot(a.folder, runs, meta, out)
     print(f"wrote {out}")
-    include = include_path(out)
+    include = layout.include_path(out, FIGURES_DIR)
     if include is not None:
         print(f"include in the report as: {include}")
     return 0

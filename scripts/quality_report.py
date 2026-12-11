@@ -101,9 +101,8 @@ def main(argv: list[str] | None = None) -> int:
         }
         for name in sorted(foreign):
             note = (
-                f"note: {name}: skipped, a both-wheel folder without setup.toml, "
-                "as Experiments 3 and 4 keep their runs "
-                "(not an Experiment 2 motor folder)"
+                f"note: {name}: skipped, a both-wheel folder without setup.toml "
+                "holds Experiment 3 or 4 runs, not an Experiment 2 motor"
             )
             try:
                 layout.parse_motor_folder(name)

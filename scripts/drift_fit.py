@@ -109,17 +109,6 @@ def lateral(m: float, x: float, b: float) -> float:
     return m * x**2 / (2 * b)
 
 
-def include_path(out: Path) -> str | None:
-    """The path to give \\includegraphics, relative to results/figures/.
-
-    None for a figure outside results/figures/, such as one in build/.
-    """
-    try:
-        return Path(os.path.abspath(out)).relative_to(FIGURES_DIR).as_posix()
-    except ValueError:
-        return None
-
-
 def _is_simulated(path: Path, simulated: bool) -> bool:
     """A run is simulated if its meta.json says so or it lies under build/."""
     return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
@@ -133,7 +122,12 @@ def default_out(folders: list[Path], simulated: bool) -> Path:
     their number and a short hash of their names, so no two different fits
     share a file. A fit of simulated runs goes to build/figures/sim/.
     """
-    ordered = sorted(folders, key=lambda f: Path(os.path.abspath(f)).name)
+    # By name, then by full path, so runs with the same name in different
+    # data folders still give one output folder for every argument order.
+    ordered = sorted(
+        folders,
+        key=lambda f: (Path(os.path.abspath(f)).name, os.path.abspath(f)),
+    )
     names = [Path(os.path.abspath(f)).name for f in ordered]
     name = names[0]
     if len(names) > 1:
@@ -225,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     print(f"wrote {out}")
-    include = include_path(out)
+    include = layout.include_path(out, FIGURES_DIR)
     if include is not None:
         print(f"include in the report as: {include}")
     return 0

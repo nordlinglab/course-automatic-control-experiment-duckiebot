@@ -41,7 +41,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -126,17 +125,6 @@ def switch_checks(
             }
         )
     return out
-
-
-def include_path(out: Path) -> str | None:
-    """The path to give \\includegraphics, relative to results/figures/.
-
-    None for a figure outside results/figures/, such as one in build/.
-    """
-    try:
-        return Path(os.path.abspath(out)).relative_to(FIGURES_DIR).as_posix()
-    except ValueError:
-        return None
 
 
 def _is_simulated(path: Path, simulated: bool) -> bool:
@@ -259,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     print(f"wrote {out}")
-    include = include_path(out)
+    include = layout.include_path(out, FIGURES_DIR)
     if include is not None:
         print(f"include in the report as: {include}")
     return 0

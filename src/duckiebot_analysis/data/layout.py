@@ -95,8 +95,13 @@ _FOLDER = re.compile(
     r"^db17-(?P<robot>[a-z0-9]+)-(?P<motor>left|right|both)(?P<ids>(?:-[a-z0-9]+)*)\Z"
 )
 _SHA256 = re.compile(r"^[0-9a-f]{64}\Z")
-# The first position word of a name: left, right, or both.
-_SIDE_WORD = re.compile(r"(?:^|[^a-z])(left|right|both)(?:[^a-z]|$)", re.IGNORECASE)
+# A name whose position field, the one after the robot, is "both". The robot
+# field holds no copy of the separator that follows db17, or is alphanumeric.
+_BOTH_CLAIM = re.compile(
+    r"^db17(?:([^a-z0-9])(?:(?!\1).)+?\1|[^a-z0-9][a-z0-9]+[^a-z0-9])"
+    r"both([^a-z]|$)",
+    re.IGNORECASE,
+)
 
 
 # ---------------------------------------------------------------- paths
@@ -209,33 +214,48 @@ def is_motor_folder_name(name: str) -> bool:
 def claims_both(name: str) -> bool:
     """Return whether ``name`` claims a both-wheel folder, valid or not.
 
-    True for a name that :func:`is_motor_folder_name` accepts and whose first
-    position word is ``both``, in any case and with any separator, such as
-    ``db17_r6_both_m11`` or ``db17-my_robot-both-m1-m2``, but not
-    ``db17-r5-left-m9-both``.
+    True for a name that :func:`is_motor_folder_name` accepts and whose
+    position field, the one after the robot, is ``both``, in any case and with
+    any separator, such as ``db17_r6_both_m11`` or ``db17-my_robot-both-m1-m2``,
+    but not ``db17-r5-left-m9-both`` or ``db17-r5-lefty-m9-both``.
     """
-    side = _SIDE_WORD.search(name)
-    return (
-        is_motor_folder_name(name)
-        and side is not None
-        and side.group(1).lower() == "both"
-    )
+    return is_motor_folder_name(name) and _BOTH_CLAIM.match(name) is not None
 
 
 def data_folder_name(run_folder: str | Path) -> str:
     """Return the name of the folder that ``run_folder``'s figures go in.
 
-    The data folder: ``run_folder`` itself or the folder above it, whichever
-    first claims a motor folder, so that a run folder or the data folder may be
-    given. Otherwise ``run_folder``'s own name, which is unique per run. The
-    path is made absolute but not resolved, so a symbolic link keeps its name,
-    and no folder further up is looked at.
+    The nearest folder, from ``run_folder`` up to but not past ``raw/``, that
+    claims a motor folder. Without one, the folder right below ``raw/``, which
+    holds one group's runs. Outside ``raw/``, ``run_folder`` or the folder
+    above it if it claims a motor folder, else ``run_folder``'s own name. The
+    path is made absolute but not resolved, so a symbolic link keeps its name.
     """
     path = Path(os.path.abspath(run_folder))
-    for folder in (path, path.parent):
+    chain = [path, *path.parents]
+    if not any(folder.name == "raw" for folder in chain):
+        chain = chain[:2]
+    below_raw = None
+    for folder in chain:
+        if folder.parent.name == "raw":
+            below_raw = folder
+        if folder.name == "raw":
+            break
         if is_motor_folder_name(folder.name):
             return folder.name
-    return path.name
+    return (below_raw or path).name
+
+
+def include_path(out: str | Path, figures_dir: Path) -> str | None:
+    """Return the path to give ``\\includegraphics``, relative to ``figures_dir``.
+
+    None for a figure outside ``figures_dir``, such as one in ``build/``. Both
+    paths are resolved, so a symbolic link to the repository still matches.
+    """
+    try:
+        return Path(out).resolve().relative_to(figures_dir.resolve()).as_posix()
+    except ValueError:
+        return None
 
 
 def parse_motor_folder(folder: str | Path) -> tuple[str, str]:

@@ -1650,10 +1650,17 @@ def test_data_folder_name_keeps_a_symlinked_folder_name(tmp_path):
     assert layout.data_folder_name(run) == "db17-r6-both-m11-m12"
     # The data folder itself, given instead of a run folder.
     assert layout.data_folder_name(run.parent) == "db17-r6-both-m11-m12"
-    # No db17 folder at or above: the folder's own name, unique per run.
-    other = tmp_path / "data" / "raw" / "group3-exp3" / "R6_T3_run01"
-    assert layout.data_folder_name(other) == "R6_T3_run01"
-    # An unrelated db17 folder further up is never taken.
+    # A run nested deeper in the data folder keeps the data folder.
+    nested = raw / "db17-r6-both-m11-m12" / "T3" / "R6_T3_run01"
+    assert layout.data_folder_name(nested) == "db17-r6-both-m11-m12"
+    # No db17 folder below raw/: the group folder right below raw/.
+    other = raw / "group3-exp3" / "R6_T3_run01"
+    assert layout.data_folder_name(other) == "group3-exp3"
+    assert layout.data_folder_name(raw / "group3-exp3") == "group3-exp3"
+    # A db17 folder above raw/ is never taken.
+    above = tmp_path / "db17-both-backups" / "data" / "raw" / "group3" / "R1"
+    assert layout.data_folder_name(above) == "group3"
+    # Outside raw/ and no db17 folder: the folder's own name.
     far = tmp_path / "db17-both-backups" / "x" / "group3" / "R6_T3_run01"
     assert layout.data_folder_name(far) == "R6_T3_run01"
 
@@ -1668,6 +1675,8 @@ def test_data_folder_name_keeps_a_symlinked_folder_name(tmp_path):
         ("db17-r6-left-m9", False),
         ("db17-r6-right-m10", False),
         ("db17-r5-left-m9-both", False),
+        ("db17-r5-lefty-m9-both", False),
+        ("db17-x2both-left-m9", False),
         ("notes-both", False),
     ],
 )
@@ -1698,6 +1707,8 @@ def test_drift_fit_name_does_not_depend_on_argument_order():
 
     runs = [_WALL / f"R6_T1_run0{i}_20261210" for i in (1, 2, 3)]
     runs.append(Path("data/raw/db17-r7-both-m13-m14/R0"))
+    # Two runs with the same name in different data folders.
+    runs.append(Path("data/raw/db17-r8-both-m15-m16/R0"))
     assert drift_fit.default_out(runs, False) == drift_fit.default_out(
         runs[::-1], False
     )
@@ -1707,10 +1718,16 @@ def test_drift_fit_name_does_not_depend_on_argument_order():
 def test_printed_figure_path_is_relative_to_results_figures(name, tmp_path):
     import importlib
 
-    module = importlib.import_module(name)
-    out = module.FIGURES_DIR / "db17-r6-both-m11-m12" / "x.pdf"
-    assert module.include_path(out) == "db17-r6-both-m11-m12/x.pdf"
-    assert module.include_path(tmp_path / "y.pdf") is None
+    from duckiebot_analysis.data import layout
+
+    figures = importlib.import_module(name).FIGURES_DIR
+    out = figures / "db17-r6-both-m11-m12" / "x.pdf"
+    assert layout.include_path(out, figures) == "db17-r6-both-m11-m12/x.pdf"
+    assert layout.include_path(tmp_path / "y.pdf", figures) is None
+    # The same folder reached through a symbolic link.
+    (tmp_path / "link").symlink_to(figures.parent)
+    linked = tmp_path / "link" / "figures" / "x.pdf"
+    assert layout.include_path(linked, figures) == "x.pdf"
 
 
 def test_quality_report_skips_an_underscore_both_folder_and_names_the_error(
