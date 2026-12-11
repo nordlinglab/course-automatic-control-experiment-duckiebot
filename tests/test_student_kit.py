@@ -1860,6 +1860,8 @@ def test_default_out_asks_when_no_db17_folder_is_found(tmp_path):
         ("db17-r5-lefty-m9-both", False),
         ("db17-x2both-left-m9", False),
         ("db17-r6_left-both-m1", False),
+        # Decided: a side word inside the robot name decides, so not both.
+        ("db17-my_rightbot-both-m1-m2", False),
         ("db17-r-6-both-m1-m2", True),
         ("notes-both", False),
     ],
