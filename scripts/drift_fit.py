@@ -49,6 +49,7 @@ import hashlib
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import matplotlib
@@ -116,12 +117,14 @@ def _is_simulated(path: Path, simulated: bool) -> bool:
     return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
 
 
-def default_out(folders: list[Path], simulated: bool) -> Path:
+def default_out(
+    folders: list[Path], simulated: bool, ask: Callable[[str], str] = input
+) -> Path:
     """Default figure of a fit, named after its run folders.
 
     The runs sit in data/raw/<data folder>/<run>/, so one folder per data
     folder keeps every group's figures apart. A fit of several runs carries
-    their number and a short hash of their names, so no two different fits
+    their number and a short hash of their paths, so no two different fits
     share a file. A fit of simulated runs goes to build/figures/sim/.
     """
     # By name, then by full path, so runs with the same name in different
@@ -133,11 +136,14 @@ def default_out(folders: list[Path], simulated: bool) -> Path:
     names = [Path(os.path.abspath(f)).name for f in ordered]
     name = names[0]
     if len(names) > 1:
-        digest = hashlib.sha1("\n".join(names).encode()).hexdigest()[:6]
+        paths = "\n".join(os.path.abspath(f) for f in ordered)
+        digest = hashlib.sha1(paths.encode()).hexdigest()[:6]
         name += f"_and_{len(names) - 1}_more_{digest}"
     if any(_is_simulated(f, simulated) for f in folders):
         return BUILD_DIR / "figures" / "sim" / f"drift_{name}.pdf"
-    return FIGURES_DIR / layout.data_folder_name(ordered[0]) / f"drift_{name}.pdf"
+    data = layout.data_folder_name(ordered[0])
+    data = data or layout.ask_motor_folder_name(ordered[0], ask)
+    return FIGURES_DIR / data / f"drift_{name}.pdf"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -217,7 +223,15 @@ def main(argv: list[str] | None = None) -> int:
     ax.legend(fontsize=7)
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    out = a.out or default_out(a.folders, simulated)
+    try:
+        out = a.out or default_out(a.folders, simulated)
+    except EOFError:
+        print(
+            "error: no motor folder name was given; name the data folder "
+            "db17-<robot>-<side>-<motor>, or give --out",
+            file=sys.stderr,
+        )
+        return 2
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     print(f"wrote {out}")

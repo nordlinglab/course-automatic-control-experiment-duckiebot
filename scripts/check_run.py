@@ -44,6 +44,7 @@ import argparse
 import csv
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import matplotlib
@@ -134,7 +135,7 @@ def _is_simulated(path: Path, simulated: bool) -> bool:
     return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
 
 
-def default_out(csv: Path, simulated: bool) -> Path:
+def default_out(csv: Path, simulated: bool, ask: Callable[[str], str] = input) -> Path:
     """Default figure of a run: one folder per data folder under results/figures/.
 
     The folder is named after the data folder, data/raw/<data folder>/, that
@@ -143,7 +144,9 @@ def default_out(csv: Path, simulated: bool) -> Path:
     """
     if _is_simulated(csv, simulated):
         return BUILD_DIR / "figures" / "sim" / f"{csv.stem}.pdf"
-    return FIGURES_DIR / layout.data_folder_name(csv.parent) / f"{csv.stem}.pdf"
+    folder = layout.data_folder_name(csv.parent)
+    folder = folder or layout.ask_motor_folder_name(csv.parent, ask)
+    return FIGURES_DIR / folder / f"{csv.stem}.pdf"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -245,7 +248,15 @@ def main(argv: list[str] | None = None) -> int:
     fig.tight_layout()
     # A figure is derived, not raw data, so it goes to results/figures/, not
     # data/raw/, where raw data is only added and never deleted or overwritten.
-    out = a.out or default_out(a.csv, bool(meta.get("simulated")))
+    try:
+        out = a.out or default_out(a.csv, bool(meta.get("simulated")))
+    except EOFError:
+        print(
+            "error: no motor folder name was given; name the data folder "
+            "db17-<robot>-<side>-<motor>, or give --out",
+            file=sys.stderr,
+        )
+        return 2
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     print(f"wrote {out}")

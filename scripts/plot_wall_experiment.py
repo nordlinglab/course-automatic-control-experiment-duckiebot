@@ -40,6 +40,7 @@ import json
 import os
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -191,7 +192,9 @@ def _is_simulated(path: Path, simulated: bool) -> bool:
     return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
 
 
-def default_out(folder: Path, simulated: bool) -> Path:
+def default_out(
+    folder: Path, simulated: bool, ask: Callable[[str], str] = input
+) -> Path:
     """Default figure of a run folder data/raw/<data folder>/<run>/.
 
     One folder per data folder under results/figures/ keeps every group's
@@ -200,7 +203,9 @@ def default_out(folder: Path, simulated: bool) -> Path:
     name = f"wall_experiment_{Path(os.path.abspath(folder)).name}.pdf"
     if _is_simulated(folder, simulated):
         return BUILD_DIR / "figures" / "sim" / name
-    return FIGURES_DIR / layout.data_folder_name(folder) / name
+    data = layout.data_folder_name(folder)
+    data = data or layout.ask_motor_folder_name(folder, ask)
+    return FIGURES_DIR / data / name
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -224,7 +229,15 @@ def main(argv: list[str] | None = None) -> int:
         sys.exit(f"no exp1_duty*.csv, exp2_manual.csv or exp3_pid.csv in {a.folder}")
     meta_path = a.folder / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
-    out = a.out or default_out(a.folder, bool(meta.get("simulated")))
+    try:
+        out = a.out or default_out(a.folder, bool(meta.get("simulated")))
+    except EOFError:
+        print(
+            "error: no motor folder name was given; name the data folder "
+            "db17-<robot>-<side>-<motor>, or give --out",
+            file=sys.stderr,
+        )
+        return 2
     plot(a.folder, runs, meta, out)
     print(f"wrote {out}")
     include = layout.include_path(out, FIGURES_DIR)

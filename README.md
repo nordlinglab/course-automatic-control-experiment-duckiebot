@@ -1,7 +1,7 @@
 ---
 title: "course-automatic-control-experiment-duckiebot"
 author: "Torbjörn E. M. Nordling"
-date: "2026-12-10"
+date: "2026-12-11"
 version: "0.8"
 license: "CC-BY-4.0"
 purpose: "Instructions, analysis code, and report template for Experiment 2, pointers to the material of Experiments 3 and 4, and the groups' data and reports."
@@ -1134,7 +1134,7 @@ The free plan also lets the owner of a project invite only one collaborator, so 
 For your report, keep the folders of the repository, because the report includes its figures from `results/figures/` and its numbers from `results/tables/`:
 
 1. Make a new folder, such as `report-upload`, and copy into it your report folder inside a `doc` folder, and the `results` folder, so that it holds `doc/report_Andersson2026_WheelDynamics_Group03/` and `results/`.
-2. Compress `report-upload` into a ZIP file and upload it as in steps 3 and 4.
+2. Compress `report-upload` into a ZIP file, and in Overleaf click **New project**, **Upload project**, and choose that ZIP file.
 3. In Overleaf, open **Menu**, and set **Main document** to the `main.tex` of your report and **Compiler** to **pdfLaTeX**.
 4. Write in Overleaf.
    When you add or change a figure or a number, rerun the script on your computer, and upload the changed file into the same folder of `results/` in Overleaf.

@@ -30,9 +30,10 @@ import io
 import math
 import os
 import re
+import sys
 import tomllib
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from types import MappingProxyType
@@ -95,13 +96,6 @@ _FOLDER = re.compile(
     r"^db17-(?P<robot>[a-z0-9]+)-(?P<motor>left|right|both)(?P<ids>(?:-[a-z0-9]+)*)\Z"
 )
 _SHA256 = re.compile(r"^[0-9a-f]{64}\Z")
-# A name whose position field, the one after the robot, is "both". The robot
-# field holds no copy of the separator that follows db17, or is alphanumeric.
-_BOTH_CLAIM = re.compile(
-    r"^db17(?:([^a-z0-9])(?:(?!\1).)+?\1|[^a-z0-9][a-z0-9]+[^a-z0-9])"
-    r"both([^a-z]|$)",
-    re.IGNORECASE,
-)
 
 
 # ---------------------------------------------------------------- paths
@@ -214,36 +208,69 @@ def is_motor_folder_name(name: str) -> bool:
 def claims_both(name: str) -> bool:
     """Return whether ``name`` claims a both-wheel folder, valid or not.
 
-    True for a name that :func:`is_motor_folder_name` accepts and whose
-    position field, the one after the robot, is ``both``, in any case and with
-    any separator, such as ``db17_r6_both_m11`` or ``db17-my_robot-both-m1-m2``,
-    but not ``db17-r5-left-m9-both`` or ``db17-r5-lefty-m9-both``.
+    True for a name that :func:`is_motor_folder_name` accepts and whose first
+    word after the robot, split at any character but a letter or digit, that
+    starts with left, right, or both starts with ``both``, in any case: such as
+    ``db17_r6_both_m11``, ``db17-my_robot-both-m1-m2``, or
+    ``db17-r-6-both-m1-m2``, but not ``db17-r5-lefty-m9-both`` or
+    ``db17-r6_left-both-m1``.
     """
-    return is_motor_folder_name(name) and _BOTH_CLAIM.match(name) is not None
+    if not is_motor_folder_name(name):
+        return False
+    for word in re.split(r"[^a-z0-9]+", name.lower())[2:]:
+        for side in ("left", "right", "both"):
+            if word.startswith(side):
+                return side == "both"
+    return False
 
 
-def data_folder_name(run_folder: str | Path) -> str:
+def data_folder_name(run_folder: str | Path) -> str | None:
     """Return the name of the folder that ``run_folder``'s figures go in.
 
-    The nearest folder, from ``run_folder`` up to but not past ``raw/``, that
-    claims a motor folder. Without one, the folder right below ``raw/``, which
-    holds one group's runs. Outside ``raw/``, ``run_folder`` or the folder
-    above it if it claims a motor folder, else ``run_folder``'s own name. The
-    path is made absolute but not resolved, so a symbolic link keeps its name.
+    ``run_folder`` itself or the folder above it, whichever first claims a
+    motor folder, so that a run folder or the data folder may be given; None
+    if neither does, and the script asks with :func:`ask_motor_folder_name`.
+    The path is made absolute but not resolved, so a symbolic link keeps its
+    name.
     """
     path = Path(os.path.abspath(run_folder))
-    chain = [path, *path.parents]
-    if not any(folder.name == "raw" for folder in chain):
-        chain = chain[:2]
-    below_raw = None
-    for folder in chain:
-        if folder.parent.name == "raw":
-            below_raw = folder
-        if folder.name == "raw":
-            break
+    for folder in (path, path.parent):
         if is_motor_folder_name(folder.name):
             return folder.name
-    return (below_raw or path).name
+    return None
+
+
+def ask_motor_folder_name(
+    run_folder: str | Path, ask: Callable[[str], str] = input
+) -> str:
+    """Ask for the Duckiebot, wheel side, and motor ids, and return the name.
+
+    Asks again until the answers make a valid motor folder name, such as
+    db17-r6-left-m9 or db17-r6-both-m11-m12.
+
+    Raises:
+        EOFError: If input ends before a valid name, as when it is not a
+            terminal.
+    """
+    print(
+        f"{run_folder}: neither this folder nor the one above it is named "
+        "db17-<robot>-<side>-<motor>, so name the Duckiebot and motor:",
+        file=sys.stderr,
+    )
+    while True:
+        robot = ask("Duckiebot name, such as r6: ").strip().lower()
+        side = ask("Wheel side, left, right, or both: ").strip().lower()
+        motors = ask(
+            "Motor id, such as m9, or the left and right motor for both, "
+            "such as m11 m12: "
+        )
+        name = "-".join(["db17", robot, side, *motors.lower().split()])
+        try:
+            parse_motor_folder(name)
+        except ValueError as exc:
+            print(f"error: {exc}; try again", file=sys.stderr)
+            continue
+        return name
 
 
 def include_path(out: str | Path, figures_dir: Path) -> str | None:

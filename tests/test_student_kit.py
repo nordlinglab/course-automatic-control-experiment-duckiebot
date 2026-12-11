@@ -201,6 +201,8 @@ def test_plot_script_reports_motion_sync_without_traceback(tmp_path):
             str(tmp_path),
             "--figures",
             str(tmp_path / "figures"),
+            "--macros",
+            str(tmp_path / "results.tex"),
         ],
         cwd=root,
         capture_output=True,
@@ -280,7 +282,11 @@ def test_student_scripts_cite_no_missing_data_readme():
 
 @pytest.fixture(autouse=True)
 def tables_dir(tmp_path, monkeypatch):
-    """results/tables/ of the repository, moved into the test's own folder."""
+    """results/tables/ of the repository, moved into the test's own folder.
+
+    Autouse, so that no in-process run of the plot script, in any test, writes
+    a macro file into the repository; a subprocess run passes --macros.
+    """
     import plot_case_study_csme2026 as script
 
     tables = tmp_path / "results" / "tables"
@@ -1668,19 +1674,70 @@ def test_data_folder_name_keeps_a_symlinked_folder_name(tmp_path):
     assert layout.data_folder_name(run) == "db17-r6-both-m11-m12"
     # The data folder itself, given instead of a run folder.
     assert layout.data_folder_name(run.parent) == "db17-r6-both-m11-m12"
-    # A run nested deeper in the data folder keeps the data folder.
+    # Only these two levels are looked at; otherwise None, and the script asks.
     nested = raw / "db17-r6-both-m11-m12" / "T3" / "R6_T3_run01"
-    assert layout.data_folder_name(nested) == "db17-r6-both-m11-m12"
-    # No db17 folder below raw/: the group folder right below raw/.
-    other = raw / "group3-exp3" / "R6_T3_run01"
-    assert layout.data_folder_name(other) == "group3-exp3"
-    assert layout.data_folder_name(raw / "group3-exp3") == "group3-exp3"
-    # A db17 folder above raw/ is never taken.
-    above = tmp_path / "db17-both-backups" / "data" / "raw" / "group3" / "R1"
-    assert layout.data_folder_name(above) == "group3"
-    # Outside raw/ and no db17 folder: the folder's own name.
+    assert layout.data_folder_name(nested) is None
+    assert layout.data_folder_name(raw / "group3-exp3" / "R6_T3_run01") is None
     far = tmp_path / "db17-both-backups" / "x" / "group3" / "R6_T3_run01"
-    assert layout.data_folder_name(far) == "R6_T3_run01"
+    assert layout.data_folder_name(far) is None
+
+
+def _answers(*replies):
+    """An input function that gives these replies in turn, then end of input."""
+    queue = list(replies)
+
+    def ask(prompt):
+        if not queue:
+            raise EOFError
+        return queue.pop(0)
+
+    return ask
+
+
+@pytest.mark.parametrize(
+    ("replies", "name"),
+    [
+        (("r6", "left", "m9"), "db17-r6-left-m9"),
+        ((" R6 ", "Both", "M11 m12"), "db17-r6-both-m11-m12"),
+        # An invalid answer is asked again: both needs two motors.
+        (("r6", "both", "m11", "r6", "both", "m11 m12"), "db17-r6-both-m11-m12"),
+        (
+            ("r-6", "left", "m9", "r6", "middle", "m9", "r6", "right", "m10"),
+            "db17-r6-right-m10",
+        ),
+    ],
+)
+def test_ask_motor_folder_name_builds_a_valid_name(replies, name, capsys):
+    from duckiebot_analysis.data import layout
+
+    assert layout.ask_motor_folder_name(Path("x"), _answers(*replies)) == name
+    assert "db17" in capsys.readouterr().err
+
+
+def test_ask_motor_folder_name_stops_at_end_of_input():
+    from duckiebot_analysis.data import layout
+
+    with pytest.raises(EOFError):
+        layout.ask_motor_folder_name(Path("x"), _answers("r6", "left"))
+
+
+def test_default_out_asks_when_no_db17_folder_is_found(tmp_path):
+    import check_run
+    import drift_fit
+    import plot_wall_experiment
+
+    run = tmp_path / "group3" / "R6_T3_run01"
+    ask = _answers(*(["r6", "both", "m11 m12"] * 3))
+    figs = check_run.FIGURES_DIR / "db17-r6-both-m11-m12"
+    assert check_run.default_out(run / "x.csv", False, ask).parent == figs
+    assert plot_wall_experiment.default_out(run, False, ask).parent == figs
+    assert drift_fit.default_out([run], False, ask).parent == figs
+    # Nothing is asked for a db17 folder, or for a simulated run.
+    known = tmp_path / "db17-r6-both-m11-m12" / "R1"
+    assert check_run.default_out(known / "x.csv", False, _answers()).parent == figs
+    assert check_run.default_out(run / "x.csv", True, _answers()).is_relative_to(
+        check_run.BUILD_DIR
+    )
 
 
 @pytest.mark.parametrize(
@@ -1695,6 +1752,8 @@ def test_data_folder_name_keeps_a_symlinked_folder_name(tmp_path):
         ("db17-r5-left-m9-both", False),
         ("db17-r5-lefty-m9-both", False),
         ("db17-x2both-left-m9", False),
+        ("db17-r6_left-both-m1", False),
+        ("db17-r-6-both-m1-m2", True),
         ("notes-both", False),
     ],
 )
@@ -1718,6 +1777,15 @@ def test_claims_both_follows_the_position_field(sep, robot, side, tail):
     name = f"db17{sep}{robot}{sep}{side}{tail}"
     assert layout.is_motor_folder_name(name)
     assert layout.claims_both(name) is (side.lower() == "both")
+
+
+def test_drift_fits_of_same_named_runs_in_other_folders_differ():
+    import drift_fit
+
+    r0 = Path("data/raw/db17-r6-both-m1-m2/R0")
+    a = [r0, Path("data/raw/db17-r7-both-m3-m4/R1")]
+    b = [r0, Path("data/raw/db17-r8-both-m5-m6/R1")]
+    assert drift_fit.default_out(a, False) != drift_fit.default_out(b, False)
 
 
 def test_drift_fit_name_does_not_depend_on_argument_order():
