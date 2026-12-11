@@ -2,7 +2,7 @@
 title: "course-automatic-control-experiment-duckiebot"
 author: "Torbjörn E. M. Nordling"
 date: "2026-12-10"
-version: "0.7"
+version: "0.8"
 license: "CC-BY-4.0"
 purpose: "Instructions, analysis code, and report template for Experiment 2, pointers to the material of Experiments 3 and 4, and the groups' data and reports."
 type: "student"
@@ -1131,7 +1131,15 @@ Overleaf's free plan limits each compile to a short time, which the slides may e
 If Overleaf stops with a timeout, compile them on a laptop with TeX Live or MacTeX, below, or ask a group member who has one.
 The free plan also lets the owner of a project invite only one collaborator, so write the group report on the shared branch of [step 7](#7-hand-in-the-report-pull-request-2), and use Overleaf for your own part, or with one other member.
 
-For your report, upload a copy of the folder of the example report in the same way, write in Overleaf, and download the source afterwards with **Menu**, **Download**, **Source**, to commit it.
+For your report, keep the folders of the repository, because the report includes its figures from `results/figures/` and its numbers from `results/tables/`:
+
+1. Make a new folder, such as `report-upload`, and copy into it your report folder inside a `doc` folder, and the `results` folder, so that it holds `doc/report_Andersson2026_WheelDynamics_Group03/` and `results/`.
+2. Compress `report-upload` into a ZIP file and upload it as in steps 3 and 4.
+3. In Overleaf, open **Menu**, and set **Main document** to the `main.tex` of your report and **Compiler** to **pdfLaTeX**.
+4. Write in Overleaf.
+   When you add or change a figure or a number, rerun the script on your computer, and upload the changed file into the same folder of `results/` in Overleaf.
+5. Download the source afterwards with **Menu**, **Download**, **Source**, and copy only your report folder back into `doc/` of your repository to commit it;
+   the scripts, not Overleaf, write `results/`.
 
 **On Windows 11: TeX Live.**
 Download `install-tl-windows.exe` from <https://tug.org/texlive/windows.html>, run it, and accept the defaults.
