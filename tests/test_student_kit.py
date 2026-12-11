@@ -1752,7 +1752,8 @@ def test_hint_names_only_the_folder_to_put_the_runs_in(folder, capsys):
 
     layout.ask_motor_folder_name(Path(folder), _answers("r6", "both", "m11 m12"))
     err = capsys.readouterr().err
-    assert "put what you gave, the run folder or CSV file, in " in err
+    assert "move each run folder you gave, or the folder that holds the CSV, " in err
+    assert "with all its files, into data/raw/db17-r6-both-m11-m12/" in err
     assert "finds the name without asking" in err
     assert "data/raw/db17-r6-both-m11-m12/" in err
     assert "rename" not in err
@@ -1769,6 +1770,37 @@ def test_ask_says_what_is_wrong_with_a_misnamed_db17_folder(
     monkeypatch.chdir(run)
     layout.ask_motor_folder_name(Path("."), _answers("r6", "both", "m11 m12"))
     assert f"'{bad}' is not of the form" in capsys.readouterr().err
+
+
+def test_following_the_hint_lets_the_next_run_find_the_name(tmp_path):
+    import check_run
+    import drift_fit
+    import plot_wall_experiment
+
+    # Two runs of a group, each a Pi run folder with its CSV and meta file.
+    loose = tmp_path / "group3"
+    for run in ("R6_T1_run01", "R6_T1_run02"):
+        (loose / run).mkdir(parents=True)
+        (loose / run / f"{run}.csv").write_text("t\n", encoding="utf-8")
+        (loose / run / f"{run}_meta.json").write_text("{}", encoding="utf-8")
+    name = "db17-r6-both-m11-m12"
+    check_run.default_out(
+        loose / "R6_T1_run01" / "R6_T1_run01.csv", False, _answers("r6", "", "m11 m12")
+    )
+    # Do what the hint says: move each run folder whole.
+    data = tmp_path / "data" / "raw" / name
+    data.mkdir(parents=True)
+    for run in ("R6_T1_run01", "R6_T1_run02"):
+        (loose / run).rename(data / run)
+    csv = data / "R6_T1_run01" / "R6_T1_run01.csv"
+    assert (csv.parent / "R6_T1_run01_meta.json").is_file()
+    runs = [data / "R6_T1_run01", data / "R6_T1_run02"]
+    # Nothing is asked again: _answers() ends input at once.
+    assert check_run.default_out(csv, False, _answers()).parent.name == name
+    assert (
+        plot_wall_experiment.default_out(runs[0], False, _answers()).parent.name == name
+    )
+    assert drift_fit.default_out(runs, False, _answers()).parent.name == name
 
 
 def test_drift_fit_notes_runs_from_several_folders(capsys):
