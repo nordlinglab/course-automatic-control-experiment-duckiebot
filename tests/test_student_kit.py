@@ -1854,7 +1854,8 @@ def test_main_prints_the_move_note_after_the_include_line(
     assert "wrote " in out and "include in the report as: " in out
     assert "delete " in err and "replace db17-r6-both-m11-m12/" in err
     # With --out, or a db17 folder, nothing is asked and no note is printed.
-    figure = str(tmp_path / "f.pdf")
+    # Inside results/figures/, so that only the --out guard can stop the note.
+    figure = str(tmp_path / "results" / "figures" / "f.pdf")
     assert _run_wall_main(name, tmp_path, monkeypatch, loose, ["--out", figure]) == 0
     assert "delete " not in capsys.readouterr().err
     named = tmp_path / "data" / "raw" / "db17-r6-both-m11-m12" / "R1"
