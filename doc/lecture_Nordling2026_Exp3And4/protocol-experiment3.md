@@ -210,7 +210,7 @@ python scripts/drift_fit.py data/raw/db17-<robot>-both-<left motor>-<right motor
 ```
 
 Run it again with the three `T2` folders; the figure is named after the runs, so it does not overwrite the `T1` fit.
-Every script prints `wrote <file>`: copy that path into `\includegraphics` in your report, without the leading `results/figures/`.
+Every script prints `include in the report as: <path>`: give that path to `\includegraphics` in your report.
 List every folder by name: PowerShell and Command Prompt don't expand `*` for Python.
 
 *Why:* the fit turns each run's distance curve into one number, the wheel-speed mismatch m, so you can compare runs, tasks and your prediction.

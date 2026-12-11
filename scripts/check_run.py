@@ -41,6 +41,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -50,12 +51,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-# Anchored at the repository root, so that a run from another folder never
-# writes into that folder, such as data/raw/; the report includes the figures
-# from results/figures/.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from duckiebot_analysis.data import layout  # noqa: E402
 
+# Anchored at the repository root, so that a run from another folder never
+# writes into that folder, such as data/raw/; the report includes the figures
+# from results/figures/.
 FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
 BUILD_DIR = Path(__file__).resolve().parents[1] / "build"
 
@@ -125,6 +126,17 @@ def switch_checks(
             }
         )
     return out
+
+
+def include_path(out: Path) -> str | None:
+    """The path to give \\includegraphics, relative to results/figures/.
+
+    None for a figure outside results/figures/, such as one in build/.
+    """
+    try:
+        return Path(os.path.abspath(out)).relative_to(FIGURES_DIR).as_posix()
+    except ValueError:
+        return None
 
 
 def _is_simulated(path: Path, simulated: bool) -> bool:
@@ -247,6 +259,9 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     print(f"wrote {out}")
+    include = include_path(out)
+    if include is not None:
+        print(f"include in the report as: {include}")
     return 0
 
 

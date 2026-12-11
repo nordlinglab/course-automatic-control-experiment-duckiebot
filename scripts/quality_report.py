@@ -100,7 +100,11 @@ def main(argv: list[str] | None = None) -> int:
             and not (p / "setup.toml").exists()
         }
         for name in sorted(foreign):
-            note = f"note: {name}: skipped, a both-wheel folder without setup.toml"
+            note = (
+                f"note: {name}: skipped, a both-wheel folder without setup.toml, "
+                "as Experiments 3 and 4 keep their runs "
+                "(not an Experiment 2 motor folder)"
+            )
             try:
                 layout.parse_motor_folder(name)
             except ValueError as exc:

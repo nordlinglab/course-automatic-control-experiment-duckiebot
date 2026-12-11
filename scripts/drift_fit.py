@@ -55,12 +55,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-# Anchored at the repository root, so that a run from another folder never
-# writes into that folder, such as data/raw/; the report includes the figures
-# from results/figures/.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from duckiebot_analysis.data import layout  # noqa: E402
 
+# Anchored at the repository root, so that a run from another folder never
+# writes into that folder, such as data/raw/; the report includes the figures
+# from results/figures/.
 FIGURES_DIR = Path(__file__).resolve().parents[1] / "results" / "figures"
 BUILD_DIR = Path(__file__).resolve().parents[1] / "build"
 
@@ -109,6 +109,17 @@ def lateral(m: float, x: float, b: float) -> float:
     return m * x**2 / (2 * b)
 
 
+def include_path(out: Path) -> str | None:
+    """The path to give \\includegraphics, relative to results/figures/.
+
+    None for a figure outside results/figures/, such as one in build/.
+    """
+    try:
+        return Path(os.path.abspath(out)).relative_to(FIGURES_DIR).as_posix()
+    except ValueError:
+        return None
+
+
 def _is_simulated(path: Path, simulated: bool) -> bool:
     """A run is simulated if its meta.json says so or it lies under build/."""
     return simulated or path.resolve().is_relative_to(BUILD_DIR.resolve())
@@ -122,14 +133,15 @@ def default_out(folders: list[Path], simulated: bool) -> Path:
     their number and a short hash of their names, so no two different fits
     share a file. A fit of simulated runs goes to build/figures/sim/.
     """
-    names = sorted(Path(os.path.abspath(f)).name for f in folders)
+    ordered = sorted(folders, key=lambda f: Path(os.path.abspath(f)).name)
+    names = [Path(os.path.abspath(f)).name for f in ordered]
     name = names[0]
     if len(names) > 1:
         digest = hashlib.sha1("\n".join(names).encode()).hexdigest()[:6]
         name += f"_and_{len(names) - 1}_more_{digest}"
     if any(_is_simulated(f, simulated) for f in folders):
         return BUILD_DIR / "figures" / "sim" / f"drift_{name}.pdf"
-    return FIGURES_DIR / layout.data_folder_name(folders[0]) / f"drift_{name}.pdf"
+    return FIGURES_DIR / layout.data_folder_name(ordered[0]) / f"drift_{name}.pdf"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -213,6 +225,9 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     print(f"wrote {out}")
+    include = include_path(out)
+    if include is not None:
+        print(f"include in the report as: {include}")
     return 0
 
 

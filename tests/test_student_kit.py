@@ -1650,9 +1650,12 @@ def test_data_folder_name_keeps_a_symlinked_folder_name(tmp_path):
     assert layout.data_folder_name(run) == "db17-r6-both-m11-m12"
     # The data folder itself, given instead of a run folder.
     assert layout.data_folder_name(run.parent) == "db17-r6-both-m11-m12"
-    # No db17 folder at all: the folder above the run, as for every script.
-    other = tmp_path / "group3-exp3" / "R6_T3_run01"
-    assert layout.data_folder_name(other) == "group3-exp3"
+    # No db17 folder at or above: the folder's own name, unique per run.
+    other = tmp_path / "data" / "raw" / "group3-exp3" / "R6_T3_run01"
+    assert layout.data_folder_name(other) == "R6_T3_run01"
+    # An unrelated db17 folder further up is never taken.
+    far = tmp_path / "db17-both-backups" / "x" / "group3" / "R6_T3_run01"
+    assert layout.data_folder_name(far) == "R6_T3_run01"
 
 
 @pytest.mark.parametrize(
@@ -1661,6 +1664,7 @@ def test_data_folder_name_keeps_a_symlinked_folder_name(tmp_path):
         ("db17-r6-both-m11-m12", True),
         ("db17_r6_both_m11_m12", True),
         ("db17-R6-both_m11", True),
+        ("db17-my_robot-both-m1-m2", True),
         ("db17-r6-left-m9", False),
         ("db17-r6-right-m10", False),
         ("db17-r5-left-m9-both", False),
@@ -1674,21 +1678,39 @@ def test_claims_both_matches_every_spelling_of_a_both_folder(name, both):
 
 
 @_PROPERTY
-@given(st.text(max_size=40))
-def test_claims_both_implies_a_motor_folder_claim(name):
+@given(
+    st.sampled_from(["-", "_", " ", "."]),
+    st.from_regex(r"r[0-9]{1,2}", fullmatch=True),
+    st.sampled_from(["both", "BOTH", "Both", "left", "right"]),
+    st.from_regex(r"(-[a-z0-9]{1,4}){0,2}(-(both|left|right))?", fullmatch=True),
+)
+def test_claims_both_follows_the_position_field(sep, robot, side, tail):
     from duckiebot_analysis.data import layout
 
-    if layout.claims_both(name):
-        assert layout.is_motor_folder_name(name)
+    # The position field decides, whatever follows it.
+    name = f"db17{sep}{robot}{sep}{side}{tail}"
+    assert layout.is_motor_folder_name(name)
+    assert layout.claims_both(name) is (side.lower() == "both")
 
 
 def test_drift_fit_name_does_not_depend_on_argument_order():
     import drift_fit
 
     runs = [_WALL / f"R6_T1_run0{i}_20261210" for i in (1, 2, 3)]
+    runs.append(Path("data/raw/db17-r7-both-m13-m14/R0"))
     assert drift_fit.default_out(runs, False) == drift_fit.default_out(
         runs[::-1], False
     )
+
+
+@pytest.mark.parametrize("name", ["check_run", "drift_fit", "plot_wall_experiment"])
+def test_printed_figure_path_is_relative_to_results_figures(name, tmp_path):
+    import importlib
+
+    module = importlib.import_module(name)
+    out = module.FIGURES_DIR / "db17-r6-both-m11-m12" / "x.pdf"
+    assert module.include_path(out) == "db17-r6-both-m11-m12/x.pdf"
+    assert module.include_path(tmp_path / "y.pdf") is None
 
 
 def test_quality_report_skips_an_underscore_both_folder_and_names_the_error(
