@@ -1,3 +1,5 @@
+# Copyright 2026 Samruddhi Patil <samruddhi24082003@gmail.com>
+# Copyright 2026 Torbjörn E. M. Nordling <t@nordlinglab.org>
 # SPDX-License-Identifier: Apache-2.0
 #
 # Course policy on AI use (Automatic Control, Experiments 3 and 4), stated to

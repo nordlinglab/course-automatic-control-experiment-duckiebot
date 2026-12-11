@@ -1,3 +1,4 @@
+# Copyright 2026 Samruddhi Patil <samruddhi24082003@gmail.com>
 # Copyright 2026 Torbjörn E. M. Nordling <t@nordlinglab.org>
 # SPDX-License-Identifier: Apache-2.0
 #
