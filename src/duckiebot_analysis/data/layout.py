@@ -318,18 +318,19 @@ def ask_motor_folder_name(
         return name
 
 
-def note_rename_after_move(out: Path) -> Path:
-    """Print that ``out`` may need deleting after the move, and return it.
+def note_rename_after_move(out: Path, include: str | None) -> None:
+    """Print, after ``out`` is written, what to do if the move renames it.
 
     A figure named after the folder given, or hashed from the runs' paths,
-    gets another name once the runs are moved as the hint says.
+    gets another name once the runs are moved as the hint says, and the
+    report then needs the new include path.
     """
     print(
-        f"note: after the move, run the script again, and delete {out} if "
-        "the new figure has another file name",
+        "note: after the move, run the script again; if the new figure has "
+        f"another file name, delete {out} and replace {include} in the report "
+        "with the new include path",
         file=sys.stderr,
     )
-    return out
 
 
 def out_or_none(default_out: Callable[[], Path]) -> Path | None:

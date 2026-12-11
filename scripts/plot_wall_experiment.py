@@ -214,8 +214,6 @@ def default_out(
     data = layout.data_folder_name(folder)
     if data is None:
         data = layout.ask_motor_folder_name(folder, ask, position="both")
-        # Named after the folder given, which the move can change.
-        return layout.note_rename_after_move(FIGURES_DIR / data / name)
     return FIGURES_DIR / data / name
 
 
@@ -250,6 +248,9 @@ def main(argv: list[str] | None = None) -> int:
     include = layout.include_path(out, FIGURES_DIR)
     if include is not None:
         print(f"include in the report as: {include}")
+        if a.out is None and layout.data_folder_name(a.folder) is None:
+            # Named after the folder given, which the move can change.
+            layout.note_rename_after_move(out, include)
     return 0
 
 

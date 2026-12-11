@@ -112,6 +112,14 @@ def lateral(m: float, x: float, b: float) -> float:
     return m * x**2 / (2 * b)
 
 
+def _ordered(folders: list[Path]) -> list[Path]:
+    """The runs by name, then by full path, the same for every argument order."""
+    return sorted(
+        folders,
+        key=lambda f: (Path(os.path.abspath(f)).name, os.path.abspath(f)),
+    )
+
+
 def _repository_path(folder: Path) -> str:
     """Return ``folder`` relative to the repository, the same in every clone.
 
@@ -158,10 +166,7 @@ def default_out(
     """
     # By name, then by full path, so runs with the same name in different
     # data folders still give one output folder for every argument order.
-    ordered = sorted(
-        folders,
-        key=lambda f: (Path(os.path.abspath(f)).name, os.path.abspath(f)),
-    )
+    ordered = _ordered(folders)
     names = [Path(os.path.abspath(f)).name for f in ordered]
     name = names[0]
     if len(names) > 1:
@@ -182,10 +187,6 @@ def default_out(
                 file=sys.stderr,
             )
         data = layout.ask_motor_folder_name(ordered[0], ask, position="both")
-        out = FIGURES_DIR / data / f"drift_{name}.pdf"
-        # The move can change the name: a fit of several runs hashes their
-        # paths, and a fit of a folder of loose CSVs is named after it.
-        return layout.note_rename_after_move(out)
     return FIGURES_DIR / data / f"drift_{name}.pdf"
 
 
@@ -275,6 +276,10 @@ def main(argv: list[str] | None = None) -> int:
     include = layout.include_path(out, FIGURES_DIR)
     if include is not None:
         print(f"include in the report as: {include}")
+        if a.out is None and layout.data_folder_name(_ordered(a.folders)[0]) is None:
+            # The move can change the name: a fit of several runs hashes
+            # their paths, and a fit of a folder of loose CSVs is named after it.
+            layout.note_rename_after_move(out, include)
     return 0
 
 

@@ -1808,27 +1808,24 @@ def test_following_the_hint_lets_the_next_run_find_the_name(tmp_path):
     assert drift_fit.default_out(runs, False, _answers()).parent.name == name
 
 
-def test_drift_fit_says_to_delete_the_figure_written_before_the_move(capsys):
+def test_default_out_prints_no_delete_note_before_the_figure_exists(capsys):
     import drift_fit
-
-    runs = [Path("data/raw/group3/R1"), Path("data/raw/group3/R2")]
-    # One run or several: the name may change, as for a fit of ~/Downloads,
-    # so the note says to delete the old figure only if the new name differs.
-    for fit in (runs, runs[:1]):
-        out = drift_fit.default_out(fit, False, _answers("r6", "both", "m11 m12"))
-        note = f"delete {out} if the new figure has another file name"
-        assert note in capsys.readouterr().err
-
-
-def test_wall_plot_names_the_figure_to_delete_after_the_move(capsys):
     import plot_wall_experiment
 
-    folder = Path("/home/student/Downloads")
-    ask = _answers("r6", "both", "m11 m12")
-    out = plot_wall_experiment.default_out(folder, False, ask)
-    assert out.name == "wall_experiment_Downloads.pdf"
+    runs = [Path("data/raw/group3/R1"), Path("data/raw/group3/R2")]
+    drift_fit.default_out(runs, False, _answers("r6", "both", "m11 m12"))
+    plot_wall_experiment.default_out(runs[0], False, _answers("r6", "", "m11 m12"))
+    assert "delete" not in capsys.readouterr().err
+
+
+def test_note_after_the_move_names_the_figure_and_the_include(capsys):
+    from duckiebot_analysis.data import layout
+
+    out = Path("results/figures/db17-r6-both-m11-m12/wall_experiment_Downloads.pdf")
+    include = "db17-r6-both-m11-m12/wall_experiment_Downloads.pdf"
+    layout.note_rename_after_move(out, include)
     err = capsys.readouterr().err
-    assert f"delete {out} if the new figure has another file name" in err
+    assert f"delete {out} and replace {include} in the report" in err
 
 
 def test_drift_fit_notes_runs_from_several_folders(capsys):
