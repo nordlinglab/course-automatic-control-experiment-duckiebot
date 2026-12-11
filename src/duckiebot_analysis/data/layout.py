@@ -269,17 +269,6 @@ def ask_motor_folder_name(
                 parse_motor_folder(name)
             except ValueError as exc:
                 print(f"error: {exc}", file=sys.stderr)
-    # The data folder: a folder right in raw/ that holds run folders, else
-    # the folder above the given one. None when the runs sit straight in raw/,
-    # as a CSV in raw/ or a run folder in raw/, so that neither raw/, data/,
-    # nor one run is named for renaming.
-    if folder.name == "raw":
-        data, raw = None, folder
-    elif folder.parent.name == "raw":
-        holds_runs = folder.is_dir() and any(p.is_dir() for p in folder.iterdir())
-        data, raw = (folder if holds_runs else None), folder.parent
-    else:
-        data, raw = folder.parent, folder.parent.parent
     print(
         f"{run_folder}: neither this folder nor the one above it is named "
         "db17-<robot>-<side>-<motor> or db17-<robot>-both-<left motor>-"
@@ -312,13 +301,11 @@ def ask_motor_folder_name(
         except ValueError as exc:
             print(f"error: {exc}; try again", file=sys.stderr)
             continue
-        if data is not None:
-            todo = f"rename {data} to {data.with_name(name)}"
-        else:
-            todo = f"make {raw / name} and move the runs into it"
+        # A fixed target, not a folder to rename: a guess at the data folder
+        # could name raw/, data/, the repository, or one run.
         print(
-            f"figures go to {name}; {todo} so that the next run finds it "
-            "without asking",
+            f"figures go to {name}; put the run folders in data/raw/{name}/ "
+            "of the repository so that the next run finds it without asking",
             file=sys.stderr,
         )
         return name
