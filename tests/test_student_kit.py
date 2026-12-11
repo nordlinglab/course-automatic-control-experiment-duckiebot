@@ -1857,7 +1857,9 @@ def test_main_prints_the_move_note_after_the_include_line(
     # Inside results/figures/, so that only the --out guard can stop the note.
     figure = str(tmp_path / "results" / "figures" / "f.pdf")
     assert _run_wall_main(name, tmp_path, monkeypatch, loose, ["--out", figure]) == 0
-    assert "delete " not in capsys.readouterr().err
+    out, err = capsys.readouterr()
+    assert "include in the report as: f.pdf" in out  # the guard is what matters
+    assert "delete " not in err
     named = tmp_path / "data" / "raw" / "db17-r6-both-m11-m12" / "R1"
     named.mkdir(parents=True)
     (named / "exp1_duty0.5.csv").write_text("t\n", encoding="utf-8")
