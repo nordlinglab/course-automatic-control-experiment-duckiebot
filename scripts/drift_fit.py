@@ -113,11 +113,21 @@ def lateral(m: float, x: float, b: float) -> float:
 
 
 def _repository_path(folder: Path) -> str:
+    """Return ``folder`` relative to the repository, the same in every clone.
+
+    Made absolute but not resolved first, so that a data folder that is a
+    symbolic link inside the repository keeps its path there; resolved only
+    when that fails, as for a repository reached through a link. A folder
+    outside the repository keeps its full path.
+    """
+    root = FIGURES_DIR.parents[1]
     path = Path(os.path.abspath(folder))
-    try:
-        return path.relative_to(FIGURES_DIR.parents[1]).as_posix()
-    except ValueError:
-        return path.as_posix()
+    for candidate in (path, path.resolve()):
+        try:
+            return candidate.relative_to(root).as_posix()
+        except ValueError:
+            continue
+    return path.as_posix()
 
 
 def _is_simulated(path: Path, simulated: bool) -> bool:

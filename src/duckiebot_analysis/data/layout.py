@@ -262,13 +262,16 @@ def ask_motor_folder_name(
         EOFError: If input ends before a valid name, as when it is not a
             terminal or there is no standard input.
     """
-    folder = Path(run_folder)
+    folder = Path(os.path.abspath(run_folder))
     for name in (folder.name, folder.parent.name):
-        if is_motor_folder_name(name):
+        if name.lower().startswith("db17"):
             try:
                 parse_motor_folder(name)
             except ValueError as exc:
                 print(f"error: {exc}", file=sys.stderr)
+    # The data folder: the given folder if it sits right in raw/, else the
+    # folder above it, so that raw/ itself is never named.
+    data = folder if folder.parent.name == "raw" else folder.parent
     print(
         f"{run_folder}: neither this folder nor the one above it is named "
         "db17-<robot>-<side>-<motor> or db17-<robot>-both-<left motor>-"
@@ -284,7 +287,11 @@ def ask_motor_folder_name(
 
     while True:
         robot = answer("Duckiebot name, such as r6: ").strip().lower()
-        side = answer("Wheel side, left, right, or both: ").strip().lower()
+        if position is None:
+            side = answer("Wheel side, left, right, or both: ").strip().lower()
+        else:
+            reply = answer(f"Wheel side, {position} for these runs [{position}]: ")
+            side = reply.strip().lower() or position
         motors = answer(
             "Motor id, such as m9, or the left and right motor for both, "
             "such as m11 m12: "
@@ -298,8 +305,8 @@ def ask_motor_folder_name(
             print(f"error: {exc}; try again", file=sys.stderr)
             continue
         print(
-            f"figures go to {name}; rename {folder.parent} to {name} so that "
-            "the next run finds it without asking",
+            f"figures go to {name}; rename {data} to {data.with_name(name)} "
+            "so that the next run finds it without asking",
             file=sys.stderr,
         )
         return name

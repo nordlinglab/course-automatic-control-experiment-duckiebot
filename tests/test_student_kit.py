@@ -1735,21 +1735,42 @@ def test_ask_for_a_both_wheel_folder_rejects_one_wheel(capsys):
     assert "both" in capsys.readouterr().err
 
 
-def test_rename_hint_names_the_data_folder(capsys):
+def test_rename_hint_names_the_data_folder(tmp_path, monkeypatch, capsys):
     from duckiebot_analysis.data import layout
 
-    run = Path("data/raw/group3/R6_T1_run01")
-    layout.ask_motor_folder_name(run, _answers("r6", "both", "m11 m12"))
-    err = capsys.readouterr().err
-    assert f"rename {run.parent} to db17-r6-both-m11-m12" in err
+    raw = tmp_path / "data" / "raw"
+    new = raw / "db17-r6-both-m11-m12"
+    hint = f"rename {raw / 'group3'} to {new}"
+    for folder in (raw / "group3" / "R6_T1_run01", raw / "group3"):
+        layout.ask_motor_folder_name(folder, _answers("r6", "both", "m11 m12"))
+        assert hint in capsys.readouterr().err
+    # A relative path, here the run folder itself, names the same folders.
+    run = raw / "group3" / "R6_T1_run01"
+    run.mkdir(parents=True)
+    monkeypatch.chdir(run)
+    layout.ask_motor_folder_name(Path("."), _answers("r6", "both", "m11 m12"))
+    assert hint in capsys.readouterr().err
 
 
-def test_ask_says_what_is_wrong_with_a_misnamed_db17_folder(capsys):
+@pytest.mark.parametrize("bad", ["db17-r6-both-m11", "db17-r6-m11-m12"])
+def test_ask_says_what_is_wrong_with_a_misnamed_db17_folder(
+    bad, tmp_path, monkeypatch, capsys
+):
     from duckiebot_analysis.data import layout
 
-    run = Path("data/raw/db17-r6-both-m11/R1")
-    layout.ask_motor_folder_name(run, _answers("r6", "both", "m11 m12"))
-    assert "'db17-r6-both-m11' is not of the form" in capsys.readouterr().err
+    run = tmp_path / bad / "R1"
+    run.mkdir(parents=True)
+    monkeypatch.chdir(run)
+    layout.ask_motor_folder_name(Path("."), _answers("r6", "both", "m11 m12"))
+    assert f"'{bad}' is not of the form" in capsys.readouterr().err
+
+
+def test_ask_for_both_takes_an_empty_side_as_both():
+    from duckiebot_analysis.data import layout
+
+    ask = _answers("r6", "", "m11 m12")
+    name = layout.ask_motor_folder_name(Path("x"), ask, position="both")
+    assert name == "db17-r6-both-m11-m12"
 
 
 def test_ask_without_standard_input_ends_like_end_of_input():
@@ -1775,8 +1796,10 @@ def test_unanswered_question_gives_exit_code_2_and_the_form(error, capsys):
     assert layout.out_or_none(lambda: Path("f.pdf")) == Path("f.pdf")
 
 
-def test_drift_fits_of_copies_of_the_same_runs_differ():
+def test_drift_fits_of_copies_of_the_same_runs_differ(monkeypatch):
     import drift_fit
+
+    monkeypatch.chdir(drift_fit.FIGURES_DIR.parents[1])
 
     runs = [f"db17-r6-both-m11-m12/R6_T1_run0{i}" for i in (1, 2)]
     a = drift_fit.default_out([Path("data/raw") / r for r in runs], False)
@@ -1871,6 +1894,10 @@ def test_drift_fit_name_does_not_depend_on_where_the_repository_is(
     monkeypatch.chdir(tmp_path)
     assert drift_fit.default_out([root / r for r in runs], False).name == here
     assert drift_fit._repository_path(root / runs[0]) == runs[0].as_posix()
+    # Through a symbolic link to the repository, too.
+    (tmp_path / "link").symlink_to(root)
+    linked = [tmp_path / "link" / r for r in runs]
+    assert drift_fit.default_out(linked, False).name == here
 
 
 def test_drift_fit_name_does_not_depend_on_argument_order():
