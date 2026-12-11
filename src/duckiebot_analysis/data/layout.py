@@ -318,6 +318,20 @@ def ask_motor_folder_name(
         return name
 
 
+def note_rename_after_move(out: Path) -> Path:
+    """Print that ``out`` may need deleting after the move, and return it.
+
+    A figure named after the folder given, or hashed from the runs' paths,
+    gets another name once the runs are moved as the hint says.
+    """
+    print(
+        f"note: after the move, run the script again, and delete {out} if "
+        "the new figure has another file name",
+        file=sys.stderr,
+    )
+    return out
+
+
 def out_or_none(default_out: Callable[[], Path]) -> Path | None:
     """Return ``default_out()``, or None after an error if no name was given.
 

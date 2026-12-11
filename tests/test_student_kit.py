@@ -1814,10 +1814,21 @@ def test_drift_fit_says_to_delete_the_figure_written_before_the_move(capsys):
     runs = [Path("data/raw/group3/R1"), Path("data/raw/group3/R2")]
     # One run or several: the name may change, as for a fit of ~/Downloads,
     # so the note says to delete the old figure only if the new name differs.
-    note = "delete this figure if the new one has another file name"
     for fit in (runs, runs[:1]):
-        drift_fit.default_out(fit, False, _answers("r6", "both", "m11 m12"))
+        out = drift_fit.default_out(fit, False, _answers("r6", "both", "m11 m12"))
+        note = f"delete {out} if the new figure has another file name"
         assert note in capsys.readouterr().err
+
+
+def test_wall_plot_names_the_figure_to_delete_after_the_move(capsys):
+    import plot_wall_experiment
+
+    folder = Path("/home/student/Downloads")
+    ask = _answers("r6", "both", "m11 m12")
+    out = plot_wall_experiment.default_out(folder, False, ask)
+    assert out.name == "wall_experiment_Downloads.pdf"
+    err = capsys.readouterr().err
+    assert f"delete {out} if the new figure has another file name" in err
 
 
 def test_drift_fit_notes_runs_from_several_folders(capsys):

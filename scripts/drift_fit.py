@@ -182,13 +182,10 @@ def default_out(
                 file=sys.stderr,
             )
         data = layout.ask_motor_folder_name(ordered[0], ask, position="both")
+        out = FIGURES_DIR / data / f"drift_{name}.pdf"
         # The move can change the name: a fit of several runs hashes their
         # paths, and a fit of a folder of loose CSVs is named after it.
-        print(
-            "note: after the move, run the fit again, and delete this figure "
-            "if the new one has another file name",
-            file=sys.stderr,
-        )
+        return layout.note_rename_after_move(out)
     return FIGURES_DIR / data / f"drift_{name}.pdf"
 
 

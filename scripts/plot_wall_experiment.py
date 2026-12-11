@@ -212,7 +212,10 @@ def default_out(
     if _is_simulated(folder, simulated):
         return BUILD_DIR / "figures" / "sim" / name
     data = layout.data_folder_name(folder)
-    data = data or layout.ask_motor_folder_name(folder, ask, position="both")
+    if data is None:
+        data = layout.ask_motor_folder_name(folder, ask, position="both")
+        # Named after the folder given, which the move can change.
+        return layout.note_rename_after_move(FIGURES_DIR / data / name)
     return FIGURES_DIR / data / name
 
 
