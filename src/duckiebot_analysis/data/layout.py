@@ -308,7 +308,8 @@ def ask_motor_folder_name(
             # <run>_meta.json beside the CSV, every script looks the name up
             # from the run's folder, and the folder holding a loose CSV may be
             # raw/ or Downloads, so it is never named.
-            f"figures go to {name}; move every run of this Duckiebot into "
+            f"figures go to {name}; move every run of this Duckiebot with these "
+            "motors into "
             f"data/raw/{name}/ of the repository, each as its run folder with "
             "all its files (a loose CSV with its _meta.json in a folder named "
             "after the run), so that the next run finds the name without asking",
