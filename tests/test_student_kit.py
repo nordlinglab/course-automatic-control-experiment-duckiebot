@@ -1752,7 +1752,8 @@ def test_hint_names_only_the_folder_to_put_the_runs_in(folder, capsys):
 
     layout.ask_motor_folder_name(Path(folder), _answers("r6", "both", "m11 m12"))
     err = capsys.readouterr().err
-    assert "put the runs, run folders or CSV files, in " in err
+    assert "put what you gave, the run folder or CSV file, in " in err
+    assert "finds the name without asking" in err
     assert "data/raw/db17-r6-both-m11-m12/" in err
     assert "rename" not in err
 

@@ -304,9 +304,9 @@ def ask_motor_folder_name(
         # A fixed target, not a folder to rename: a guess at the data folder
         # could name raw/, data/, the repository, or one run.
         print(
-            f"figures go to {name}; put the runs, run folders or CSV files, in "
-            f"data/raw/{name}/ of the repository so that the next run finds it "
-            "without asking",
+            f"figures go to {name}; put what you gave, the run folder or CSV "
+            f"file, in data/raw/{name}/ of the repository so that the next run "
+            "finds the name without asking",
             file=sys.stderr,
         )
         return name
