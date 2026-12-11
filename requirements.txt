@@ -6,6 +6,6 @@ matplotlib>=3.11.2
 numpy>=2.5.3
 pyarrow>=26.0.0
 scipy>=1.18.1
-# Only for running scripts/tests:
+# Only for running the tests in tests/:
 hypothesis
 pytest

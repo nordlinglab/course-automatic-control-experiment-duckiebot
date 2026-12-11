@@ -1,8 +1,8 @@
 ---
 title: "course-automatic-control-experiment-duckiebot"
 author: "Torbjörn E. M. Nordling"
-date: "2026-12-10"
-version: "0.6"
+date: "2026-12-11"
+version: "0.8"
 license: "CC-BY-4.0"
 purpose: "Instructions, analysis code, and report template for Experiment 2, pointers to the material of Experiments 3 and 4, and the groups' data and reports."
 type: "student"
@@ -24,7 +24,7 @@ Automatic Control Student Material for the Duckiebot Experiments
 
 Write everything in this repository in English: reports, code, comments, file names, and commit messages.
 
-**Experiments 3 and 4** (driving the Duckiebot straight along a wall) have their own [task description](doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine/lab-experiment3-4-instructions.md) and step-by-step instructions for [Experiment 3](exp_3_4/exp3/README.md) and [Experiment 4](exp_3_4/exp4/README.md).
+**Experiments 3 and 4** (driving the Duckiebot straight along a wall) have their own [task description](doc/lecture_Nordling2026_Exp3And4/lecture-task-description.md), a [one-time setup of the robot](doc/lecture_Nordling2026_Exp3And4/manual-initial-setup.md), and step-by-step protocols for [Experiment 3](doc/lecture_Nordling2026_Exp3And4/protocol-experiment3.md) and [Experiment 4](doc/lecture_Nordling2026_Exp3And4/protocol-experiment4.md).
 
 ## Experiment 2 in brief
 
@@ -111,13 +111,14 @@ Replace every `<...>` including the angle brackets.
 
 | Example | Replace with | Where it appears |
 |---|---|---|
+| `db17` | the model of the robot: DB17, the Duckiebot model the course uses now, so keep it; if another model of robot is used, its identifier replaces `db17` | `db17-r5-left-m9` |
 | `R5`, `r5` | your robot, `R1` to `R8`, written on the robot; upper case in Pi commands, labels, and video names, lower case in folder names | `--robot R5`, `R5-L-m9`, `db17-r5-left-m9` |
 | `m9`, `m10` | the numbers written on your left and right motors, `m1` to `m16` | `--motor m9`, `R5-L-m9`, `R5-R-m10` |
 | `L`, `left` and `R`, `right` | the wheel a motor drives, seen from behind the robot driving forward | `--side L`, `R5-L-m9`, `db17-r5-left-m9` |
 | `<YYYYMMDD>` | the recording date, such as `20261112` | video names |
 | `group03`, `Group03` | your group number, two digits | branch names, the report folder |
 | `Andersson`, `WheelDynamics` | the family name of the first author and two words of your report title, in ASCII letters | the report folder |
-| `<user>`, `<address>` | the robot's user name and address from the teaching assistants | `ssh`, `scp` |
+| `<user>`, `<address>` | the robot's user name from the teaching assistants, and its address: its hostname followed by `.local`, such as `duckie-r5.local`, or its IP address if that does not connect | `ssh`, `scp` |
 | `<repo-path>`, `<video-folder>` | the path of your cloned folder and of the folder that holds your videos | `cd`, `track_video.py` |
 | `<trial1>`, `<trial2>`, ... | the trial IDs printed by the Pi and listed in `trials.csv` | `track_video.py` |
 
@@ -136,9 +137,9 @@ For the right wheel, replace each value of the left column with the value in the
 | Motor folder | `db17-r5-left-m9` | `db17-r5-right-m10` |
 | E1 video name | `R5-L-m9_A_sweep_dense_forward-backward_010to036by020_rep01_<YYYYMMDD>` | `R5-R-m10_A_sweep_dense_forward-backward_010to036by020_rep01_<YYYYMMDD>` |
 | E2 video name | `R5-L-m9_C_b060p040_rep01-03_<YYYYMMDD>` | `R5-R-m10_C_b060p040_rep01-03_<YYYYMMDD>` |
-| Macro file of the figures | `results-left-m9.tex` | `results-right-m10.tex` |
+| Macro file of the figures | `results/tables/results-left-m9.tex` | `results/tables/results-right-m10.tex` |
 | Number in the report | `\result{StartDuty}{left-m9}` | `\result{StartDuty}{right-m10}` |
-| Figure in the report's `figures/` | `fig-small-duty-left-m9.pdf` | `fig-small-duty-right-m10.pdf` |
+| Figure in `results/figures/` | `db17-r5-left-m9/fig-small-duty.pdf` | `db17-r5-right-m10/fig-small-duty.pdf` |
 
 Copy the video names exactly:
 `010to036by020` is how the Pi writes duties 0.10 to 0.36 in steps of 0.02, not a typo.
@@ -310,7 +311,7 @@ Then, on both, install the packages and check the installation:
 ```bash
 pip install -r requirements.txt
 ffmpeg -version
-pytest scripts/tests
+pytest tests
 ```
 
 `ffmpeg -version` prints the FFmpeg version, and `pytest` should end with `passed` and no `failed`.
@@ -333,7 +334,10 @@ Start a new video for each clip, so that you get four videos: E1 left, E2 left, 
 
 1. **Connect to the robot.**
    Your laptop or iPad must be on the same Wi-Fi network as the robot.
-   The teaching assistants give you the robot's user name, address, and password in class.
+   The teaching assistants give you the robot's user name and password in class.
+   Each robot has its own hostname, `duckie-r1` to `duckie-r8`, so that the groups do not reach each other's robots on the lab network.
+   Its address `<address>` is that hostname followed by `.local`, such as `duckie-r5.local` for R5.
+   If the laptop cannot find that address, use the robot's IP address, which the teaching assistants give you.
    Windows 10 and 11, macOS, and Linux include `ssh`.
    On an iPad, install an SSH app such as **Termius** from the App Store, turn off Settings, General, Keyboard, **Smart Punctuation**, which turns `--` into a dash, and find Ctrl on Termius's key row.
 
@@ -579,16 +583,15 @@ Do steps 1 to 4 for the left motor folder, then again for the right one with its
    Mark on your plot where you would read the gain, the time constant, the rise time, and the settling time.
 
 4. **Draw the figures, one at a time.**
-   Each command draws the one figure named by `--figure` and writes all numbers into the macro file of `--macros`.
-   Use your [report folder](#your-group-report) in place of the example.
+   Each command draws the one figure named by `--figure` into the folder of `--figures` and writes all numbers into the macro file of `--macros`, both in `results/` at the root of the repository, from where your [report](#your-group-report) reads them.
    It needs exactly one E1 and one E2 video, named as in [Left and right wheel](#left-and-right-wheel).
    Look at each figure, and write your answer to its question in your motor folder's `README.md` before you draw the next.
 
    ```bash
    python scripts/plot_case_study_csme2026.py --data data \
        --folder db17-r5-left-m9 --figure small-duty \
-       --figures build/figures/db17-r5-left-m9 \
-       --macros doc/report_Andersson2026_WheelDynamics_Group03/results-left-m9.tex
+       --figures results/figures/db17-r5-left-m9 \
+       --macros results/tables/results-left-m9.tex
    ```
 
    Repeat it with `--figure step-06`, `step-10`, `hysteresis`, and `rest-noise`:
@@ -619,7 +622,7 @@ Do steps 1 to 4 for the left motor folder, then again for the right one with its
      python scripts/plot_case_study_csme2026.py --data data \
          --folder db17-r5-left-m9 --figure wheel-overlay \
          --wheel-frames build/wheel_frames/db17-r5-left-m9 \
-         --figures build/figures/db17-r5-left-m9
+         --figures results/figures/db17-r5-left-m9
      ```
 
      Give each wheel its own `--out` and `--wheel-frames` folder, so that the second wheel does not overwrite the first.
@@ -630,12 +633,12 @@ Do steps 1 to 4 for the left motor folder, then again for the right one with its
    The macro file holds every number of one motor folder as a LaTeX macro, named by the quantity and by the side and motor of the folder's name in `data/raw/`, such as `left-m9`.
    Give each wheel its own macro file, named as in [Left and right wheel](#left-and-right-wheel);
    a second run into the same file replaces the first wheel's numbers.
-   `\input{results-left-m9.tex}` and `\input{results-right-m10.tex}` in the preamble of your report let you write `\result{StartDuty}{left-m9}` and `\result{StartDuty}{right-m10}` in the text, so the text always matches the data.
+   `\input{../../results/tables/results-left-m9.tex}` and `\input{../../results/tables/results-right-m10.tex}` in the preamble of your report let you write `\result{StartDuty}{left-m9}` and `\result{StartDuty}{right-m10}` in the text, so the text always matches the data.
    Each macro file defines one quantity per line, such as `result@StartDuty@left-m9`;
    a misspelt quantity or motor stops LaTeX with an error that names it.
    Write a number that contains `\pm` inside `$...$`.
    Keep such a number out of headings, because the PDF bookmark of a heading drops the `\pm`.
-   If your report inputs `results.tex` or `results-right.tex` from an earlier version of these instructions, input the two new files instead, write each number as `\result{StartDuty}{left-m9}`, and remove the old files with git, one at a time, so that the removal is committed.
+   If your report inputs a macro file from its own folder, such as `results.tex` or `results-right.tex`, from an earlier version of these instructions, input the two files in `results/tables/` instead, write each number as `\result{StartDuty}{left-m9}`, and remove the old files with git, one at a time, so that the removal is committed.
    If `git rm` says a file `did not match any files`, it was never committed:
    delete it with `rm` instead, and if `rm` says `No such file or directory`, check the folder name in the command:
    if it is right, the file is already gone.
@@ -648,18 +651,10 @@ Do steps 1 to 4 for the left motor folder, then again for the right one with its
    git commit -m "Use the macro files of both wheels"
    ```
 
-   Copy the figures your report uses into its `figures/` folder.
-   The script gives each wheel's figures the same names, so rename every figure as you copy it:
-   add the wheel and the motor, such as `-left-m9` or `-right-m10`, before `.pdf`, in the same order as in the motor folder's name.
-   Otherwise the second wheel's figure overwrites the first:
-
-   ```bash
-   mkdir -p doc/report_Andersson2026_WheelDynamics_Group03/figures
-   cp build/figures/db17-r5-left-m9/fig-small-duty.pdf \
-     doc/report_Andersson2026_WheelDynamics_Group03/figures/fig-small-duty-left-m9.pdf
-   cp build/figures/db17-r5-right-m10/fig-small-duty.pdf \
-     doc/report_Andersson2026_WheelDynamics_Group03/figures/fig-small-duty-right-m10.pdf
-   ```
+   Do not copy the figures into your report folder:
+   your report includes them from `results/figures/` ([Writing the report](#writing-the-report)).
+   Each wheel's figures have the same names, so give each wheel its own `--figures` folder, named after its motor folder, as in [Left and right wheel](#left-and-right-wheel);
+   otherwise the second wheel's figure overwrites the first.
 
 ### Going further
 
@@ -763,7 +758,7 @@ You hand in by opening two pull requests to this repository, <https://github.com
    It adds your group's two motor folders in `data/raw/`, as described under [Data](#data), and nothing else.
    A teaching assistant reviews and merges it ([step 6](#6-answer-the-review)).
 2. **Report pull request**, after the data pull request is merged ([step 7](#7-hand-in-the-report-pull-request-2)).
-   It adds the LaTeX source of your [group report](#your-group-report), and any change you made to `scripts/`.
+   It adds the LaTeX source of your [group report](#your-group-report), the figures and macro files it reads from `results/figures/` and `results/tables/`, and any change you made to `scripts/`.
    **Deadline: 2026-11-26.**
 
 Start the data pull request early: review rounds take days.
@@ -853,13 +848,20 @@ For example, `doc/report_Andersson2026_WheelDynamics_Group03/`:
 ```text
 doc/report_Andersson2026_WheelDynamics_Group03/
 ├── main.tex
-├── references.bib
-├── results-left-m9.tex
-├── results-right-m10.tex
-└── figures/
-    ├── fig-step-06-left-m9.pdf
-    └── fig-step-06-right-m10.pdf
+└── references.bib
+results/
+├── figures/
+│   ├── db17-r5-left-m9/
+│   │   └── fig-step-06.pdf
+│   └── db17-r5-right-m10/
+│       └── fig-step-06.pdf
+└── tables/
+    ├── results-left-m9.tex
+    └── results-right-m10.tex
 ```
+
+The report reads its figures from `results/figures/` and its numbers from `results/tables/`, at the root of the repository, where the scripts write them.
+Commit both folders with the report.
 
 List every group member as an author, with their student ID, in order of falling contribution.
 Describe each member's contribution in the Contributions section with the CRediT roles, as the example report shows.
@@ -881,6 +883,9 @@ Its minimal skeleton is:
 \usepackage{csquotes}
 \usepackage[backend=biber,style=apa,annotation=false]{biblatex}
 \addbibresource{references.bib}
+\graphicspath{{figures/}{../../results/figures/}}
+\input{../../results/tables/results-left-m9.tex}
+\input{../../results/tables/results-right-m10.tex}
 
 \title{Nonlinear Dynamics of a Duckiebot Wheel Motor}
 \author{Ann Andersson \and Bo-Wei Chen \and Carlos Garcia}
@@ -890,7 +895,7 @@ Its minimal skeleton is:
 ...
 \begin{figure}
   \centering
-  \includegraphics[width=\linewidth]{figures/fig-step-06-left-m9.pdf}
+  \includegraphics[width=\linewidth]{db17-r5-left-m9/fig-step-06.pdf}
   \caption{...}
 \end{figure}
 ...
@@ -900,6 +905,7 @@ Its minimal skeleton is:
 \end{document}
 ```
 
+The paths `../../results/` are relative to the report folder, which `latexmk -cd` enters.
 Compile it into `build/` from the repository root with the command below, which runs `pdflatex` and `biber` as often as needed, or on Overleaf ([Compiling LaTeX](#appendix-compiling-latex)):
 
 ```bash
@@ -921,15 +927,15 @@ git push -u origin group03-report
 
 The other members get it with `git fetch origin` and `git switch group03-report`.
 Each member runs `git pull` before writing and `git push` after.
-Commit the LaTeX source, the bibliography, the macro files, and the figures, by name, never the compiled PDF of the report:
+Commit the LaTeX source, the bibliography, and the macro files and figures in `results/`, by name, never the compiled PDF of the report:
 
 ```bash
 git add doc/report_Andersson2026_WheelDynamics_Group03/main.tex
 git add doc/report_Andersson2026_WheelDynamics_Group03/references.bib
-git add doc/report_Andersson2026_WheelDynamics_Group03/results-left-m9.tex
-git add doc/report_Andersson2026_WheelDynamics_Group03/results-right-m10.tex
-git add doc/report_Andersson2026_WheelDynamics_Group03/figures/fig-step-06-left-m9.pdf
-git add doc/report_Andersson2026_WheelDynamics_Group03/figures/fig-step-06-right-m10.pdf
+git add results/tables/results-left-m9.tex
+git add results/tables/results-right-m10.tex
+git add results/figures/db17-r5-left-m9/fig-step-06.pdf
+git add results/figures/db17-r5-right-m10/fig-step-06.pdf
 git commit -m "Add the group report"
 git push
 ```
@@ -1038,7 +1044,7 @@ Instead of steps 4 and 5:
 5. Open the new folder, choose **Add file**, **Upload files**, select the files, and commit them to your branch.
    GitHub accepts files of up to 25 MB through the browser.
    Uploaded files land in the folder you are in, so make each subfolder first as in item 3, such as `data/raw/db17-r5-left-m9/pi/README.md` with one line, then open it and upload the Pi logs;
-   do the same for `frames/`, `manual/`, and the report's `figures/`.
+   do the same for `frames/`, `manual/`, and each folder of `results/figures/`.
 
    ![Upload files](assets/image/github-upload-files.jpg)
 
@@ -1046,7 +1052,7 @@ Instead of steps 4 and 5:
 7. To answer a review, open the file on your branch, tap the pencil to edit it, or upload a file with the same name to replace it, and commit to the same branch.
 
 For the report, write and compile on Overleaf in Safari ([Compiling LaTeX](#appendix-compiling-latex)).
-Then upload `main.tex`, `references.bib`, both macro files, and the figures to your report folder on the branch `group03-report`.
+Then upload `main.tex` and `references.bib` to your report folder, both macro files to `results/tables/`, and each wheel's figures to its folder in `results/figures/`, on the branch `group03-report`.
 If you make that branch yourself, first click **Sync fork** on your fork after the data pull request is merged, so that the fork holds the data.
 
 **With an app.**
@@ -1078,9 +1084,9 @@ Each mistake links to the step that prevents it.
 | `GLOSSARY.md` | Plain-English meanings of the words used in the lecture, this README, and the scripts. |
 | `data/schema.md` | Every stored variable, its format, and how each derived quantity and its uncertainty is computed; the scripts cite its sections as §. |
 | `doc/template_Nordling2026_LatexExample/` | Example report: copy it to start your group report. |
+| `results/` | Created by the scripts: `figures/` holds the figures and `tables/` the macro files of numbers that your report includes, and you commit both with the report pull request. Only files kept as a record that are input to building the report go in `results/`; everything else that is built, such as the compiled PDF of the report or the slides and the simulated runs, goes in `build/`. |
 | `doc/lecture_Nordling2026_Exp2/` | Slides of the Experiment 2 lecture. |
-| `doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine/` | Task description `lab-experiment3-4-instructions.md` and slides of Experiments 3 and 4. |
-| `exp_3_4/` | Step-by-step instructions of Experiments 3 and 4. |
+| `doc/lecture_Nordling2026_Exp3And4/` | Task description `lecture-task-description.md`, one-time setup of the robot `manual-initial-setup.md`, step-by-step protocols `protocol-experiment3.md` and `protocol-experiment4.md`, and slides of Experiments 3 and 4. |
 | `assets/image/` | Screenshots for the step-by-step instructions. |
 | `requirements.txt` | Python packages the scripts need. |
 | `scripts/start_motor_folder.py` | Step 1 of [From video to figures](#from-video-to-figures): creates a motor folder with its files, and writes `trials.csv` from the Pi logs. |
@@ -1088,16 +1094,19 @@ Each mistake links to the step that prevents it.
 | `scripts/process_raw.py` | Step 3: synchronises the Pi command log with the video through the LED and computes wheel angle, speed, acceleration, and input, with uncertainty, into `data/processed/`. |
 | `scripts/quality_report.py` | Step 3: writes `quality.md` in the motor folders you name, with the checks, warnings, and recommendations. |
 | `scripts/plot_case_study_csme2026.py` | Step 4: fits the models, draws one figure at a time with `--figure` (small duty, step to 0.6, step to 1.0, hysteresis, rest noise, methods, wheel overlay), and writes the numbers as LaTeX macros, read as `\result{<quantity>}{<side>-<motor>}`, into the file named by `--macros`. |
+| `scripts/plot_wall_experiment.py` | Experiment 3: plots the distance to the wall against time for one run of Tasks 1 and 2. |
+| `scripts/drift_fit.py` | Experiment 3: fits the wheel-speed mismatch of each run of Tasks 1 and 2. |
+| `scripts/check_run.py` | Experiment 4: checks a run of Task 3 or the bonus against the pass criterion. |
 | `scripts/straight_line_lab_numbers.py` | Experiments 3 and 4: computes the numbers on the slides (motor speed mismatch, drift, sensor sample rate and delay) into `data-drift-numbers.tex` of their folder. |
 | `scripts/select_wheel_frames.py` | Step 4, optional, before the figures: picks the video frames shown in the wheel-overlay figure. |
-| `scripts/duckiebot_analysis/` | The library the scripts import: `tracking/` (video and blob tracking), `data/` (file formats and Pi logs), `analysis/` (angle, sync, processing, quality, case study), `models/`, `visualization/` (figures), and `control/` (the straight-line controller of Experiments 3 and 4 and its simulated robot). |
-| `scripts/tests/` | Tests of the scripts; `pytest scripts/tests` checks your installation. |
+| `src/duckiebot_analysis/` | The library the scripts import: `tracking/` (video and blob tracking), `data/` (file formats and Pi logs), `analysis/` (angle, sync, processing, quality, case study), `models/`, `visualization/` (figures), and `control/` (the straight-line controller of Experiments 3 and 4 and its simulated robot). |
+| `tests/` | Tests of the scripts; `pytest tests` checks your installation. |
 
 ### Licence
 
-These instructions, `README.md`, the glossary, `GLOSSARY.md`, and the LaTeX sources and figures of the lecture slides in `doc/lecture_Nordling2026_Exp2/`, and the task description and slides in `doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine/`, are licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0), <https://creativecommons.org/licenses/by/4.0/>:
+These instructions, `README.md`, the glossary, `GLOSSARY.md`, and the LaTeX sources and figures of the lecture slides in `doc/lecture_Nordling2026_Exp2/`, and the task description, setup manual, protocols, and slides in `doc/lecture_Nordling2026_Exp3And4/`, are licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0), <https://creativecommons.org/licenses/by/4.0/>:
 you may share and adapt them if you credit Dr. Torbjörn E. M. Nordling as their author, link to the licence, and state your changes.
-The code you use, in `scripts/` and `requirements.txt`, is licensed under the Apache License 2.0 in `LICENSE`.
+The code you use, in `scripts/`, `src/`, `tests/`, and `requirements.txt`, is licensed under the Apache License 2.0 in `LICENSE`.
 Neither licence covers the logos, the screenshots in `assets/image/` and the slides, or the Beamer theme files (`*.sty`), which belong to their owners, nor your group's data and report.
 
 ## Appendix: compiling LaTeX
@@ -1123,7 +1132,15 @@ Overleaf's free plan limits each compile to a short time, which the slides may e
 If Overleaf stops with a timeout, compile them on a laptop with TeX Live or MacTeX, below, or ask a group member who has one.
 The free plan also lets the owner of a project invite only one collaborator, so write the group report on the shared branch of [step 7](#7-hand-in-the-report-pull-request-2), and use Overleaf for your own part, or with one other member.
 
-For your report, upload a copy of the folder of the example report in the same way, write in Overleaf, and download the source afterwards with **Menu**, **Download**, **Source**, to commit it.
+For your report, keep the folders of the repository, because the report includes its figures from `results/figures/` and its numbers from `results/tables/`:
+
+1. Make a new folder, such as `report-upload`, and copy into it your report folder inside a `doc` folder, and the `results` folder, so that it holds `doc/report_Andersson2026_WheelDynamics_Group03/` and `results/`.
+2. Compress `report-upload` into a ZIP file, and in Overleaf click **New project**, **Upload project**, and choose that ZIP file.
+3. In Overleaf, open **Menu**, and set **Main document** to the `main.tex` of your report and **Compiler** to **pdfLaTeX**.
+4. Write in Overleaf.
+   When you add or change a figure or a number, rerun the script on your computer, and upload the changed file into the same folder of `results/` in Overleaf.
+5. Download the source afterwards with **Menu**, **Download**, **Source**, and copy only your report folder back into `doc/` of your repository to commit it;
+   the scripts, not Overleaf, write `results/`.
 
 **On Windows 11: TeX Live.**
 Download `install-tl-windows.exe` from <https://tug.org/texlive/windows.html>, run it, and accept the defaults.
@@ -1142,8 +1159,8 @@ The slides of Experiments 3 and 4 compile the same way:
 
 ```bash
 latexmk -lualatex -cd \
-  -outdir=../../build/lab_Nordling2026_Experiment3And4DuckiebotStraightLine \
-  doc/lab_Nordling2026_Experiment3And4DuckiebotStraightLine/main.tex
+  -outdir=../../build/lecture_Nordling2026_Exp3And4 \
+  doc/lecture_Nordling2026_Exp3And4/main.tex
 ```
 
 Compile the report with the command in [Writing the report](#writing-the-report).

@@ -29,9 +29,8 @@ git fetch upstream
 git switch -c group03-report upstream/main
 git add doc/<report>/main.tex
 git add doc/<report>/references.bib
-git add doc/<report>/results-left-m9.tex
-git add doc/<report>/results-right-m10.tex
-git add doc/<report>/figures/<figure>.pdf
+git add results/tables/<macro file>.tex
+git add results/figures/<figure>.pdf
 git commit -m "Add the group report"
 git push -u origin group03-report
 \end{verbatim}
@@ -41,7 +40,7 @@ git push -u origin group03-report
     \vspace{2pt}
     \textbf{Someone pushed first?} Run \texttt{git pull}, open the file, keep the right lines, and delete the lines \texttt{<<<<<<<}, \texttt{=======}, \texttt{>>>>>>>}; then \texttt{add}, \texttt{commit}, \texttt{push}. Ask a TA if unsure.
     \column{0.42\textwidth}
-    \textbf{PR 2 holds} the \LaTeX{} source of the report, \texttt{main.tex}, \texttt{references.bib}, the macro files, and \texttt{figures/}, plus any changed scripts, each added by name.
+    \textbf{PR 2 holds} the \LaTeX{} source of the report, \texttt{main.tex}, \texttt{references.bib}, and the macro files and figures in \texttt{results/}, plus any changed scripts, each added by name.
 
     \vspace{2pt}
     Replace \texttt{group03}, \texttt{m9}, and \texttt{m10} with your own.

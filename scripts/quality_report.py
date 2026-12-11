@@ -44,6 +44,10 @@ import sys
 from datetime import date
 from pathlib import Path
 
+# `python scripts/<name>.py` puts scripts/ on the import path, not src/,
+# where the package is.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 from duckiebot_analysis.analysis import quality
 from duckiebot_analysis.analysis import quality_markdown as md
 from duckiebot_analysis.cli import HelpFormatter
@@ -81,9 +85,31 @@ def main(argv: list[str] | None = None) -> int:
     """Write the reports and return the exit status."""
     args = parse_args(argv)
     try:
-        every = sorted(
-            p.name for p in args.raw.iterdir() if layout.is_motor_folder_name(p.name)
+        named = sorted(
+            p for p in args.raw.iterdir() if layout.is_motor_folder_name(p.name)
         )
+        # A both-wheel folder without setup.toml holds the runs of
+        # Experiments 3 and 4 (one folder per run), not an Experiment 2
+        # motor: write nothing into it. Every other folder, even an
+        # unfinished one, gets a report that says what is missing.
+        foreign = {
+            p.name
+            for p in named
+            if p.is_dir()
+            and layout.claims_both(p.name)
+            and not (p / "setup.toml").exists()
+        }
+        for name in sorted(foreign):
+            note = (
+                f"note: {name}: skipped, a both-wheel folder without setup.toml "
+                "holds Experiment 3 or 4 runs, not an Experiment 2 motor"
+            )
+            try:
+                layout.parse_motor_folder(name)
+            except ValueError as exc:
+                note += f"; {exc}"
+            print(note, file=sys.stderr)
+        every = [p.name for p in named if p.name not in foreign]
         unknown = sorted(set(args.folders) - set(every))
         if unknown:
             raise ValueError(f"not motor folders in {args.raw}: {', '.join(unknown)}")

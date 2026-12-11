@@ -28,8 +28,8 @@
 %
 % The report must compile with pdflatex; use lualatex (latexmk -lualatex)
 % only for Chinese text, as Appendix B explains. Without LaTeX on your
-% computer, upload this folder as a ZIP file to Overleaf and compile there,
-% as the README of the repository explains.
+% computer, upload this folder inside doc/, together with results/, as a ZIP
+% file to Overleaf and compile there, as the README of the repository explains.
 %
 % Replace in your copy: \title, \author, and \date below, and the same title
 % and authors in \hypersetup.
@@ -120,8 +120,23 @@
             annotation=false]{biblatex}
 \addbibresource{references.bib}
 
-% Graphics path
-\graphicspath{{figures/}}
+% Graphics path: the report folder's figures/, then results/figures/ at the
+% root of the repository, where scripts/plot_case_study_csme2026.py writes
+% each wheel's figures, such as
+%   \includegraphics{db17-r5-left-m9/fig-small-duty.pdf}
+% The paths are relative to the report folder, which latexmk -cd enters.
+\graphicspath{{figures/}{../../results/figures/}}
+
+% Numbers: scripts/plot_case_study_csme2026.py writes one macro file per wheel
+% into results/tables/ at the root of the repository. Read each number as
+% \result{<quantity>}{<side>-<motor>}, such as \result{StartDuty}{left-m9}.
+% In your report, input your own two files with \input, so that a missing
+% file stops LaTeX with an error:
+%   \input{../../results/tables/results-left-m9.tex}
+%   \input{../../results/tables/results-right-m10.tex}
+% This example inputs no macro file, so that it compiles in a fresh clone and
+% never picks up another group's numbers: replace m9 and m10 with your motors
+% and remove the % in front of the two lines above.
 
 % Hyperref setup: the title and authors stored in the PDF file
 \hypersetup{
@@ -275,8 +290,9 @@ The fit gave $K = \num{2.00(2)}$ and $\tau = \qty{0.50(2)}{\second}$.
   \label{fig:step-response}
 \end{figure}
 
-Keep each figure in the \texttt{figures/} subfolder of the report folder, and give it a descriptive name such as \texttt{fig-step-response.pdf}.
-Generate it with a script in \texttt{scripts/}, never by hand, at the size it is printed, so that its text matches the size of the body text.
+Generate each figure with a script in \texttt{scripts/}, never by hand, at the size it is printed, so that its text matches the size of the body text, and give it a descriptive name such as \texttt{fig-step-response.pdf}.
+Let the script write it to \texttt{results/figures/} at the root of the repository, and include it from there:
+\verb|\graphicspath| in the preamble finds \texttt{db17-r5-left-m9/fig-small-duty.pdf} in \texttt{results/figures/}, so you do not copy it.
 
 % ----------------------------------------------------------------------------
 \section{Discussion}
