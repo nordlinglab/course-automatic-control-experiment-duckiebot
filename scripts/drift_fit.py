@@ -118,7 +118,9 @@ def _repository_path(folder: Path) -> str:
     Made absolute but not resolved first, so that a data folder that is a
     symbolic link inside the repository keeps its path there; resolved only
     when that fails, as for a repository reached through a link. A folder
-    outside the repository keeps its full path.
+    outside the repository keeps its full path. A path typed in another case
+    on a case-insensitive file system, such as Data/ for data/ on macOS, is
+    taken as outside and so gives another name.
     """
     root = FIGURES_DIR.parents[1]
     path = Path(os.path.abspath(folder))
@@ -171,7 +173,15 @@ def default_out(
     if any(_is_simulated(f, simulated) for f in folders):
         return BUILD_DIR / "figures" / "sim" / f"drift_{name}.pdf"
     data = layout.data_folder_name(ordered[0])
-    data = data or layout.ask_motor_folder_name(ordered[0], ask, position="both")
+    if data is None:
+        parents = {Path(os.path.abspath(f)).parent for f in ordered}
+        if len(parents) > 1:
+            print(
+                f"note: the runs come from {len(parents)} folders; the name "
+                "you give is for all of them, so put them in one data folder",
+                file=sys.stderr,
+            )
+        data = layout.ask_motor_folder_name(ordered[0], ask, position="both")
     return FIGURES_DIR / data / f"drift_{name}.pdf"
 
 

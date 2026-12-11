@@ -1741,12 +1741,12 @@ def test_rename_hint_names_the_data_folder(tmp_path, monkeypatch, capsys):
     raw = tmp_path / "data" / "raw"
     new = raw / "db17-r6-both-m11-m12"
     hint = f"rename {raw / 'group3'} to {new}"
+    (raw / "group3" / "R6_T1_run01").mkdir(parents=True)
     for folder in (raw / "group3" / "R6_T1_run01", raw / "group3"):
         layout.ask_motor_folder_name(folder, _answers("r6", "both", "m11 m12"))
         assert hint in capsys.readouterr().err
     # A relative path, here the run folder itself, names the same folders.
     run = raw / "group3" / "R6_T1_run01"
-    run.mkdir(parents=True)
     monkeypatch.chdir(run)
     layout.ask_motor_folder_name(Path("."), _answers("r6", "both", "m11 m12"))
     assert hint in capsys.readouterr().err
@@ -1763,6 +1763,27 @@ def test_ask_says_what_is_wrong_with_a_misnamed_db17_folder(
     monkeypatch.chdir(run)
     layout.ask_motor_folder_name(Path("."), _answers("r6", "both", "m11 m12"))
     assert f"'{bad}' is not of the form" in capsys.readouterr().err
+
+
+def test_hint_for_runs_straight_in_raw_says_to_make_a_data_folder(tmp_path, capsys):
+    from duckiebot_analysis.data import layout
+
+    raw = tmp_path / "data" / "raw"
+    (raw / "R6_T1_run01").mkdir(parents=True)
+    hint = f"make {raw / 'db17-r6-both-m11-m12'} and move the runs into it"
+    # A CSV straight in raw/, and a run folder straight in raw/.
+    for folder in (raw, raw / "R6_T1_run01"):
+        layout.ask_motor_folder_name(folder, _answers("r6", "both", "m11 m12"))
+        err = capsys.readouterr().err
+        assert hint in err and "rename" not in err
+
+
+def test_drift_fit_notes_runs_from_several_folders(capsys):
+    import drift_fit
+
+    runs = [Path("data/raw/group3/R1"), Path("data/raw/group4/R2")]
+    drift_fit.default_out(runs, False, _answers("r6", "both", "m11 m12"))
+    assert "2 folders" in capsys.readouterr().err
 
 
 def test_ask_for_both_takes_an_empty_side_as_both():
