@@ -182,6 +182,12 @@ def default_out(
                 file=sys.stderr,
             )
         data = layout.ask_motor_folder_name(ordered[0], ask, position="both")
+        # The hash covers the runs' paths, which the move changes.
+        print(
+            "note: after the move, run the fit again and delete this figure, "
+            "since the new one gets another file name",
+            file=sys.stderr,
+        )
     return FIGURES_DIR / data / f"drift_{name}.pdf"
 
 

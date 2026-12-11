@@ -304,12 +304,14 @@ def ask_motor_folder_name(
         # A fixed target, not a folder to rename: a guess at the data folder
         # could name raw/, data/, the repository, or one run.
         print(
-            # Whole run folders: check_run.py reads <run>_meta.json beside the
-            # CSV, and drift_fit.py looks the name up from every run's folder.
-            f"figures go to {name}; move each run folder you gave, or the "
-            "folder that holds the CSV, with all its files, into "
-            f"data/raw/{name}/ of the repository so that the next run finds the "
-            "name without asking",
+            # Every run, each in its own run folder: check_run.py reads
+            # <run>_meta.json beside the CSV, every script looks the name up
+            # from the run's folder, and the folder holding a loose CSV may be
+            # raw/ or Downloads, so it is never named.
+            f"figures go to {name}; move every run of this Duckiebot into "
+            f"data/raw/{name}/ of the repository, each as its run folder with "
+            "all its files (a loose CSV with its _meta.json in a folder named "
+            "after the run), so that the next run finds the name without asking",
             file=sys.stderr,
         )
         return name

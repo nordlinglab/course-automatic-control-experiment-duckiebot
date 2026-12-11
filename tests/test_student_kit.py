@@ -1752,8 +1752,10 @@ def test_hint_names_only_the_folder_to_put_the_runs_in(folder, capsys):
 
     layout.ask_motor_folder_name(Path(folder), _answers("r6", "both", "m11 m12"))
     err = capsys.readouterr().err
-    assert "move each run folder you gave, or the folder that holds the CSV, " in err
-    assert "with all its files, into data/raw/db17-r6-both-m11-m12/" in err
+    assert "move every run of this Duckiebot into data/raw/db17-r6-both-m11-m12/" in err
+    assert "each as its run folder with all its files" in err
+    assert "a loose CSV with its _meta.json in a folder named after the run" in err
+    assert "holds the CSV" not in err
     assert "finds the name without asking" in err
     assert "data/raw/db17-r6-both-m11-m12/" in err
     assert "rename" not in err
@@ -1801,6 +1803,14 @@ def test_following_the_hint_lets_the_next_run_find_the_name(tmp_path):
         plot_wall_experiment.default_out(runs[0], False, _answers()).parent.name == name
     )
     assert drift_fit.default_out(runs, False, _answers()).parent.name == name
+
+
+def test_drift_fit_says_to_delete_the_figure_written_before_the_move(capsys):
+    import drift_fit
+
+    runs = [Path("data/raw/group3/R1"), Path("data/raw/group3/R2")]
+    drift_fit.default_out(runs, False, _answers("r6", "both", "m11 m12"))
+    assert "delete this figure" in capsys.readouterr().err
 
 
 def test_drift_fit_notes_runs_from_several_folders(capsys):
