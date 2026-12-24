@@ -62,8 +62,8 @@ Everything you need for the bonus is in this document, so a prepared group can d
 **Extension:** every group that demonstrates on its robot, on 2027-01-07, what it has learnt and implemented automatically gets an extension for handing in the report to **Tuesday 2027-01-12 at 10:00 Taipei time**.
 The demonstration itself is not graded.
 
-Hand in as in Experiment 2:
-the data goes into the repository with your pull request, together with your report, and the report's PDF goes on Moodle.
+Hand in by pull request, as in Experiment 2, but here you may hand in either the data first and then the report, or both together in one pull request.
+The report's PDF goes on Moodle.
 
 The lectures before each session give you the design methods:
 root locus with lead, lag, PD, PI and PID (weeks 10 and 11), frequency-response design with lead, lag and lead-lag (week 14, the week of Experiment 3), and PID tuning, Ziegler–Nichols, saturation and integrator antiwindup (week 15, before Experiment 4), in Ch. 5, Ch. 6, §4.3 and §9.3.1 of the course book [@franklin2019FeedbackDynamicPearson].
