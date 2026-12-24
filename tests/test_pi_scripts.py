@@ -258,9 +258,13 @@ def test_control_test_without_any_echo_reports_it(tmp_path, capsys):
     sess = hc.Session(Silent(), args, tmp_path / "out")
     hc.test_control(sess)
     assert "no valid readings" in capsys.readouterr().out
-    # The report must still work on what was saved.
+    # The other test passed, so only the failed control test can spoil the verdict.
+    sess.record("rate", {"rows": [], "fastest_reliable_interval_s": 0.06})
     sess.args.need_min, sess.args.need_max = 0.05, 0.5
     hc.test_report(sess)
+    report = capsys.readouterr().out
+    assert "[FAIL] control test: no valid readings" in report
+    assert "=> NOT proven usable" in report
 
 
 @pytest.mark.parametrize("path", sorted(PI.glob("*.py")), ids=lambda p: p.name)

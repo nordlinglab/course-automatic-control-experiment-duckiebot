@@ -644,6 +644,7 @@ def test_control(sess: Session) -> None:
     x = fill_dropouts(dists(readings))
     if not x:
         print("  no valid readings: run the wiring test")
+        sess.record("control", {"Ts_s": ts, "dropout_rate": s["dropout_rate"], "filters": {}})
         return
     filters = {"raw": x, "median3": median_filter(x, 3), "mean5": mean_filter(x, 5), "ema0.3": ema_filter(x, 0.3)}
     rs = summarise(x)
@@ -731,7 +732,9 @@ def test_report(sess: Session) -> None:
                    ("none" if best is None else f"{best * 1000:.0f} ms ({1 / best:.0f} Hz), so a loop bandwidth "
                                                 f"of about {1 / best / 10:.1f} Hz at most")))
     c = r.get("control")
-    if c:
+    if c and not c["filters"]:
+        cl.append((False, "control test: no valid readings"))
+    elif c:
         raw = c["filters"]["raw"]
         sig = c["robust_sigma_m"]
         cl.append((sig is not None and sig <= 0.005,
