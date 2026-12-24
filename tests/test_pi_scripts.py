@@ -17,8 +17,9 @@
 
 Requirements, from the docstrings of the scripts and the README in scripts/pi/:
 the motors are off at the end of every run and when anything fails, so also
-when the SSH session that runs the script is cut; q ends a run while the robot
-is being placed; a sensor test without a single echo reports that and goes on.
+when the SSH session that runs the script is closed (a lost Wi-Fi link closes it
+only later, which no test here covers); q ends a run while the robot is being
+placed; a sensor test without a single echo reports that and goes on.
 
 No robot is needed: the motor HAT and the GPIO pins are replaced where the
 scripts import them, and the scripts themselves run unchanged.

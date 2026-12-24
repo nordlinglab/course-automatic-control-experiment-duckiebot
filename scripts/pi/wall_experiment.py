@@ -33,9 +33,10 @@ the robot away from the wall, so a distance below the reference raises its duty.
 --wall-side is the side of the robot where the sensor and the wall are.
 
 Safety: q or space stops the motors at once, so does Ctrl+C, and the motors are switched
-off at the end of every run and when anything fails or the SSH session is cut. Start with the robot on a stand or
-in a clear lane, and keep a hand on the power. The default gains are starting values
-from a rough model and must be tuned on the robot.
+off at the end of every run and when anything fails. Closing the SSH session stops them
+too, but a lost Wi-Fi link does not: the robot then drives on until its time or distance
+limit. Start with the robot on a stand or in a clear lane, and keep a hand on the power.
+The default gains are starting values from a rough model and must be tuned on the robot.
 
   python3 wall_experiment.py fixed --robot R5 --wall-side L
   python3 wall_experiment.py manual --robot R5 --wall-side L
@@ -369,9 +370,11 @@ class RealEnv:
 
 
 def stop_on_signals() -> None:
-    """End a run as Ctrl+C does when the script is terminated or its SSH session is cut.
+    """End a run as Ctrl+C does when the script is terminated or its SSH session closes.
 
     Without a handler these signals end Python at once, and the motor HAT keeps its last duty.
+    A lost Wi-Fi link sends no signal until the Pi notices it and closes the session, which can
+    take minutes; until then only the limits of the run stop the robot.
     """
 
     signals = (signal.SIGTERM, signal.SIGHUP)
