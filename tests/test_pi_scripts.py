@@ -166,6 +166,34 @@ def test_a_second_signal_during_the_stop_loses_nothing(tmp_path, command, second
         assert run.files() == (1, 1)
 
 
+@needs_sighup
+@pytest.mark.parametrize("error", ["termios.error", "OSError"])
+@pytest.mark.parametrize("command", [FIXED, PID], ids=["fixed", "pid"])
+def test_a_dead_terminal_does_not_lose_the_log(tmp_path, command, error):
+    # A model of a hung-up terminal, since the tests cannot open a real one:
+    # restoring its mode fails, and so does every print after the hang-up.
+    fakes = tmp_path / "fakes"
+    fakes.mkdir()
+    # Python runs sitecustomize.py at its start; termios itself can be built in.
+    (fakes / "sitecustomize.py").write_text(
+        "import termios, tty\n"
+        "def fail(*a):\n"
+        f"    raise {error}(5, 'Input/output error')\n"
+        "termios.tcgetattr = lambda fd: []\n"
+        "termios.tcsetattr = fail\n"
+        "tty.setcbreak = lambda fd: None\n"
+    )
+    read_end, write_end = os.pipe()
+    with _Run(tmp_path, command, stdout=write_end, PYTHONUNBUFFERED="1") as run:
+        os.close(write_end)
+        run.wait_until_driving()
+        os.close(read_end)
+        run.process.send_signal(signal.SIGHUP)
+        run.process.wait(timeout=10)
+        assert _duties(run.log) == {"1": 0.0, "2": 0.0}
+        assert run.files() == (1, 1)
+
+
 def test_q_during_placement_never_starts_the_motors(monkeypatch, tmp_path):
     # A terminal passes a key on at once only in cbreak mode; before that it
     # holds the key until Enter, and entering cbreak mode discards it.

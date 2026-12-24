@@ -410,7 +410,10 @@ class KeyReader:
         if self._old is not None:
             import termios
 
-            termios.tcsetattr(self._fd, termios.TCSADRAIN, self._old)
+            try:
+                termios.tcsetattr(self._fd, termios.TCSADRAIN, self._old)
+            except (termios.error, OSError):  # the terminal is gone: the log must still be written
+                pass
 
     def __call__(self) -> list[str]:
         if self._old is None:
