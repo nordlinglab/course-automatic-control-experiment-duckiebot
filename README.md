@@ -1098,6 +1098,7 @@ Each mistake links to the step that prevents it.
 | `scripts/drift_fit.py` | Experiment 3: fits the wheel-speed mismatch of each run of Tasks 1 and 2. |
 | `scripts/check_run.py` | Experiment 4: checks a run of Task 3 or the bonus against the pass criterion. |
 | `scripts/straight_line_lab_numbers.py` | Experiments 3 and 4: computes the numbers on the slides (motor speed mismatch, drift, sensor sample rate and delay) into `data-drift-numbers.tex` of their folder. |
+| `scripts/pi/` | Experiments 3 and 4: the programs and schedule files that run on the Duckiebot. |
 | `scripts/select_wheel_frames.py` | Step 4, optional, before the figures: picks the video frames shown in the wheel-overlay figure. |
 | `src/duckiebot_analysis/` | The library the scripts import: `tracking/` (video and blob tracking), `data/` (file formats and Pi logs), `analysis/` (angle, sync, processing, quality, case study), `models/`, `visualization/` (figures), and `control/` (the straight-line controller of Experiments 3 and 4 and its simulated robot). |
 | `tests/` | Tests of the scripts; `pytest tests` checks your installation. |
