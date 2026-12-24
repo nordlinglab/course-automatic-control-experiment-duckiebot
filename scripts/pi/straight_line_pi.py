@@ -47,7 +47,6 @@ import argparse
 import csv
 import json
 import random
-import signal
 import sys
 import time
 from datetime import datetime
@@ -175,7 +174,7 @@ def run_real(cfg: dict[str, Any], seq: list[tuple[str, float]], a: argparse.Name
             sys.exit(f"--led-pin {a.led_pin} is also the echo pin: rewire one of them first")
         from gpiozero import LED
         led = LED(a.led_pin)
-    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+    we.stop_on_signals()
     env = we.RealEnv(hc.Hcsr04(a.trig, a.echo, a.temp_c), we.Drive(mapping))
     ref_mm, dt = 1000.0 * float(cfg["d_ref_m"]), float(cfg["dt"])
     ctrl = make_controller(cfg)

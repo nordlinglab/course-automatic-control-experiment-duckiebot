@@ -33,7 +33,7 @@ the robot away from the wall, so a distance below the reference raises its duty.
 --wall-side is the side of the robot where the sensor and the wall are.
 
 Safety: q or space stops the motors at once, so does Ctrl+C, and the motors are switched
-off at the end of every run and when anything fails. Start with the robot on a stand or
+off at the end of every run and when anything fails or the SSH session is cut. Start with the robot on a stand or
 in a clear lane, and keep a hand on the power. The default gains are starting values
 from a rough model and must be tuned on the robot.
 
@@ -366,6 +366,19 @@ class RealEnv:
         finally:
             if self.sensor is not None:
                 self.sensor.close()
+
+
+def stop_on_signals() -> None:
+    """End a run as Ctrl+C does when the script is terminated or its SSH session is cut.
+
+    Without a handler these signals end Python at once, and the motor HAT keeps its last duty.
+    """
+
+    def interrupt(*_: Any) -> None:
+        raise KeyboardInterrupt
+
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, interrupt)
 
 
 def read_key() -> str:
@@ -706,7 +719,7 @@ def main_straight(a: argparse.Namespace, parser: argparse.ArgumentParser) -> int
     else:
         if not verified:
             print(f"WARNING: the motor mapping of {a.robot} is not marked verified in {MAPPING_FILE}")
-        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+        stop_on_signals()
         env = RealEnv(None, Drive(mapping))
         if not a.yes:
             input(f"Put {a.robot} at the start of a clear lane of at least 2 m, mark where its wheels are, "
@@ -764,7 +777,7 @@ def main(argv: list[str] | None = None) -> int:
         envs = [SimEnv(a.wall_side, a.seed + i) for i in range(len(duties))]
         real = None
     else:
-        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+        stop_on_signals()
         real = RealEnv(hc.Hcsr04(a.trig, a.echo, a.temp_c), Drive(mapping))
         envs = [real] * len(duties)
     print(f"{a.mode} on the {a.wall_side} wall of {a.robot}, results in {out}; q or space stops the motors")
