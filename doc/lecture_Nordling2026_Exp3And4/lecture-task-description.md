@@ -56,10 +56,10 @@ Everything you need for the bonus is in this document, so a prepared group can d
 | Thursday 2026-12-10, 11:10–12:00 | room 91202 | Experiment 3 |
 | Thursday 2026-12-24, 11:10–12:00 | room 91202 | Experiment 4 |
 | Thursday 2027-01-07, 10:10–11:00 | room 91202 | Extra time for the experiment |
-| Thursday 2027-01-07, 11:10–12:00 | room 91202 | Each group demonstrates on its robot what it has learnt and implemented; a group that demonstrates gets the report extension below |
+| Thursday 2027-01-07, 11:10–12:00 | room 91202 | Demonstration: each group drives its robot in a straight line along the wall under its own controller; a group that demonstrates gets the report extension below |
 
 **Report deadline: Thursday 2027-01-07 at 23:59 Taipei time.**
-**Extension:** every group that demonstrates on its robot, on 2027-01-07, what it has learnt and implemented automatically gets an extension for handing in the report to **Tuesday 2027-01-12 at 10:00 Taipei time**.
+**Extension:** every group that demonstrates on 2027-01-07 its robot driving in a straight line along the wall under the group's own controller automatically gets an extension for handing in the report to **Tuesday 2027-01-12 at 10:00 Taipei time**.
 The demonstration itself is not graded.
 
 Hand in by pull request, as in Experiment 2, but here you may hand in either the data first and then the report, or both together in one pull request.
