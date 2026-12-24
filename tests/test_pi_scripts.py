@@ -192,3 +192,10 @@ def test_control_test_without_any_echo_reports_it(tmp_path, capsys):
     # The report must still work on what was saved.
     sess.args.need_min, sess.args.need_max = 0.05, 0.5
     hc.test_report(sess)
+
+
+@pytest.mark.parametrize("path", sorted(PI.glob("*.py")), ids=lambda p: p.name)
+def test_pi_scripts_begin_with_copyright_and_licence(path):
+    first, second = path.read_text(encoding="utf-8").splitlines()[:2]
+    assert first.startswith("# Copyright 2026 ")
+    assert second == "# SPDX-License-Identifier: Apache-2.0"
