@@ -1,0 +1,543 @@
+% SPDX-FileCopyrightText: 2026 林芳亘
+% SPDX-FileCopyrightText: 2026 施嘉韙
+% SPDX-FileCopyrightText: 2026 彭俊恆
+% SPDX-FileCopyrightText: 2026 許芯瑀
+% SPDX-FileCopyrightText: 2026 楊承軒
+% SPDX-FileCopyrightText: 2026 高至言
+% SPDX-FileCopyrightText: 2026 簡妤安
+% SPDX-License-Identifier: Apache-2.0
+% !TEX program = lualatex
+%
+% Compile from the repository root, after compute.py in this folder:
+%   latexmk -lualatex -cd -outdir=../../build/report_Lin2026_StraightLine_Group03 \
+%     doc/report_Lin2026_StraightLine_Group03/main.tex
+% Numbers from data are never typed here: \rr{<quantity>} reads them from
+% results/tables/results-straightline-r3.tex, which compute.py writes.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+
+% Fonts: as in the Experiment 2 report, with Noto Sans TC as a fallback.
+\usepackage{iftex}
+\ifluatex
+    \usepackage{fontspec}
+    \usepackage[scheme=plain,fontset=none]{ctex}
+\else\ifxetex
+    \usepackage{fontspec}
+    \usepackage{xeCJK}
+\else
+    \usepackage[T1]{fontenc}
+    \usepackage{lmodern}
+\fi\fi
+\ifpdftex\else
+    \IfFontExistsTF{Noto Serif CJK TC}{%
+        \setCJKmainfont{Noto Serif CJK TC}
+        \setCJKsansfont{Noto Sans CJK TC}
+        \setCJKmonofont{Noto Sans Mono CJK TC}}{%
+        \setCJKmainfont{Noto Sans TC}
+        \setCJKsansfont{Noto Sans TC}
+        \setCJKmonofont{Noto Sans TC}}
+\fi
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!70!black,citecolor=green!50!black,urlcolor=blue!70!black]{hyperref}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{float,caption}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+\usepackage{microtype}
+\usepackage{csquotes}
+\usepackage{siunitx}
+
+\usepackage[backend=biber,style=apa,natbib=true,
+            annotation=false]{biblatex}
+\addbibresource{references.bib}
+
+\graphicspath{{figures/}{../../results/figures/}}
+\input{../../results/tables/results-straightline-r3.tex}
+\newcommand{\rr}[1]{\result{#1}{r3}}
+\newcommand{\figs}{db17-r3-both-m5-m6}
+% What the group still has to fill in or decide. None may remain at hand-in.
+\newcommand{\todogroup}[1]{\textcolor{red}{\textbf{TODO-GROUP:} #1}}
+
+\hypersetup{
+    pdftitle={Straight-Line Driving of a Duckiebot: Drift, Trimmed Duties, and Scheduled PID Feedback},
+    pdfauthor={林芳亘, 施嘉韙, 彭俊恆, 許芯瑀, 楊承軒, 高至言, 簡妤安},
+}
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage[style=iso]{datetime2}
+
+\title{Straight-Line Driving of a Duckiebot:\\ Drift, Trimmed Duties, and Scheduled PID Feedback}
+% TODO-GROUP: confirm the author order (falling contribution); it is the order of the Experiment 2 report.
+\author{\setlength{\tabcolsep}{4pt}\begin{tabular}{ccccccc}
+林芳亘 & 施嘉韙 & 彭俊恆 & 許芯瑀 & 楊承軒 & 高至言 & 簡妤安 \\
+\footnotesize E14131639 & \footnotesize E14131906 & \footnotesize E14135015 & \footnotesize E14136338 & \footnotesize E14136508 & \footnotesize E14136574 & \footnotesize E14131207
+\end{tabular}}
+\date{\small Group 03, Department of Mechanical Engineering, National Cheng Kung University, Taiwan\\ Automatic Control -- Experiments 3 and 4\\ \todogroup{date of hand-in}}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We drove Duckiebot R3 along a wall with one duty on both wheels, with one duty per wheel, and with feedback from a side distance sensor.
+With equal duties the robot left the \qty{450}{\milli\metre} limit within \qty{\rr{T1Lrun03Time}}{\second} in all three runs, with a fitted wheel-speed mismatch of \qty{\rr{TaskOneM}}{\percent}.
+Trimming the left duty from 0.60 to 0.51 reduced the mismatch to \qty{\rr{TaskTwoClean}}{\percent} on average, about \rr{ImproveClean} times less, but did not remove it.
+A PID controller designed by frequency response for a crossover of \qty{3}{\radian\per\second} kept the robot within \qty{\rr{DTwoMax}}{\milli\metre} of the reference over the last \qty{1.5}{\metre} in all six runs, three from the reference and three from an offset of about \qty{35}{\milli\metre}; the first design, for \qty{2}{\radian\per\second}, met the criterion only over the last metre and in four of six runs.
+A second forward speed, start and stop, and switching between the two forward speeds were tested for the bonus.
+Driving backward at one speed failed in all \rr{BOneRuns} runs: the sensor then trails the axle, which puts a zero in the right half-plane at \qty{\rr{BOneZero}}{\radian\per\second}, and the start disturbances were larger than so slow a loop can remove on the track.
+\end{abstract}
+\noindent\textbf{Keywords:} differential drive; PID control; frequency response; gain scheduling; dead zone; non-minimum phase
+
+\noindent\todogroup{This text is a draft made with Claude Code from the logged data (see AI use). Check every section against your own understanding, rewrite it in your own words, and remove every TODO-GROUP before the hand-in.}
+
+% ============================================================================
+\section{Setup}\label{sec:setup}
+\subsection{Robot, sensor and track}
+The robot was Duckiebot DB17 R3 with the motors m5 (left) and m6 (right) of Experiment 2, driven by a Raspberry Pi through the Adafruit DC motor HAT: m5 on channel 2 with a reversed sign, m6 on channel 1.
+It has no wheel encoders.
+An HC-SR04 ultrasonic sensor on the left side measured the distance to a painted wall on the robot's left.
+\Cref{tab:setup} lists the settings.
+
+\begin{table}[H]\centering
+\caption{Settings of Experiments 3 and 4.}\label{tab:setup}
+\begin{tabular}{ll}\toprule
+Quantity & Value \\\midrule
+Wheel radius $r$, with tyre & \qty{0.034}{\metre} \\
+Wheelbase $b$ & \qty{0.10}{\metre} \\
+Sensor ahead of the axle $l$, 2026-12-17 & \qty{-0.07}{\metre} (behind the axle) \\
+Sensor ahead of the axle $l$, 2026-12-24 & \qty{+0.07}{\metre} (in front) \\
+Reference distance $d_\mathrm{ref}$ & \qty{300}{\milli\metre} \\
+Sample time $T_s$ & \qty{0.06}{\second}, one ping per sample \\
+Trig, Echo (BCM) & 19, 21; Echo through a divider of 220 and \qty{330}{\ohm} \\
+Floor, wall & tiles of \qty{40}{\centi\metre}, painted wall \\
+Power-bank charge on 12-17 and 12-24 & \todogroup{fill in} \\\bottomrule
+\end{tabular}
+\end{table}
+
+\todogroup{How $r$, $b$ and $l$ were measured (ruler or caliper), how precisely, and how the start angle was set.}
+
+\todogroup{Photo of the sensor mounting and wiring, for both positions of the sensor.}
+
+\paragraph{The sensor moved between the sessions.}
+On 2026-12-17 (Tasks 1 and 2) the sensor sat behind the axle, and on 2026-12-24 (Tasks 2 and 3 and the bonus) in front of it.
+Every fit below uses the $l$ of its session.
+
+\paragraph{Sensor noise.}
+With the motors off, at \qty{300}{\milli\metre}, the robust standard deviation was \qty{3.5}{\milli\metre} (300 pings, 2026-12-17), and between 1.7 and \qty{4.3}{\milli\metre} from 10 to \qty{50}{\centi\metre}, inside the working range of the task description.
+\todogroup{Decide whether to add the logs of hcsr04\_test.py to the repository; they are not in this pull request. Was the noise check repeated on 12-24?}
+With the front mounting, ghost echoes of about 150--\qty{190}{\milli\metre} appeared.
+They made \rr{Ghost01} of \rr{GhostN01} pings in T3\_run01 and \rr{Ghost04} of \rr{GhostN04} in T3\_run04.
+From T3\_run05 on we therefore ran the course script with \texttt{--min-valid-mm 200}, which ignores readings below \qty{200}{\milli\metre} and holds the last distance.
+A reading below \qty{200}{\milli\metre} is \qty{100}{\milli\metre} from the reference, so no valid distance of a passing run is lost.
+
+\paragraph{Speed.}
+We have no video of the runs; the speed follows from the distance covered, read from the floor, and the time the script logged.
+At the F1 duties (0.51/0.60) this gave \qty{0.72}{\metre} in \qty{2.9}{\second}, \qty{\rr{SpeedLow}}{\metre\per\second} (T2L\_run06, counted in tiles), and \qty{0.93}{\metre} in \qty{3.0}{\second}, \qty{\rr{SpeedHigh}}{\metre\per\second} (T2L\_run07, by ruler).
+The two differ by \qty{\rr{SpeedSpread}}{\percent}, and both average over the start, so they are lower bounds of the steady speed.
+We take \qty{\rr{SpeedHigh}}{\metre\per\second} as the better value and give the drift for both.
+At the duties of row F2 (0.59/0.74) the robot covered \qty{0.97}{\metre} in \qty{2.5}{\second}, \qty{\rr{SpeedFTwo}}{\metre\per\second}.
+\todogroup{Film one run on 2027-01-07 to replace these estimates.}
+
+\subsection{Software and data}
+The course scripts ran unchanged.
+On the Pi these were \path{wall_experiment.py} for Tasks 1 and 2 and \path{straight_line_pi.py} for Task 3 and the bonus; on the laptop \path{plot_wall_experiment.py}, \path{drift_fit.py} and \path{check_run.py}.
+The 61 run folders are in
+\path{data/raw/db17-r3-both-m5-m6/}, unchanged, with the full schedule of every closed-loop run in its \texttt{\_meta.json}.
+Every number below that comes from data is written by \texttt{compute.py} in the folder of this report, which calls the functions of the course scripts, so the verdicts are theirs.
+Two runs hold no usable data and are kept for completeness: T2L\_run04 (sensor dropout; only a metadata file) and B1rear\_run01, which ran the gains meant for a sensor behind the axle while the sensor was still in front, and diverged.
+The folder of T3off\_run02 also holds an empty log of an attempt that was interrupted before the start, and that of B1\_run08 holds three attempts, 08a to 08c below.
+
+% ============================================================================
+\section{Model}\label{sec:model}
+\subsection{Wheel models from Experiment 2}
+Our own Experiment 2 data did not give valid wheel models, so, with the approval of the teaching assistant, we averaged the wheels of groups R1 and R5 (\cref{tab:wheels}).
+The models therefore describe motors of the same type, not our motors m5 and m6.
+
+\begin{table}[H]\centering
+\caption{Averaged wheel models of Experiment 2 (R1 and R5). $u_\mathrm{dz}$: start duty; $K_\mathrm{dz} = \omega(0.6)/(0.6-u_\mathrm{dz})$: gain of the linear model with dead zone; $K$: slope from duty 0.6 to 1.0; $\tau$: time constants of the steps $0.6\to1.0$ and $1.0\to0.6$.}\label{tab:wheels}
+\begin{tabular}{lrrrrrr}\toprule
+Wheel & $u_\mathrm{dz}$ fwd & $u_\mathrm{dz}$ bwd & $\omega(0.6)$ & $K_\mathrm{dz}$ & $K$ & $\tau$ up / down \\
+ & & & (rad/s) & (rad/s) & (rad/s) & (ms) \\\midrule
+Left & 0.31 & 0.28 & 17.94 & \rr{KdzL} & 21.24 & 82 / 255 \\
+Right & 0.27 & 0.29 & 17.00 & \rr{KdzR} & 20.69 & 79 / 232 \\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{On the floor the wheels turn more slowly.}
+At the F1 duties the model with dead zone gives a mean wheel speed of \qty{\rr{OmegaModelFOne}}{\radian\per\second}; the measured ground speed corresponds to \rr{OmegaFloorLow}--\qty{\rr{OmegaFloorHigh}}{\radian\per\second}.
+The slope between the operating points F1 and F2, about \qty{21}{\radian\per\second} per unit duty, agrees with $K$ of the wheel on the stand.
+The load of the floor thus shifts the static map down more than it changes its slope.
+
+\subsection{The plant}
+With the correction $c$ added as $+c/2$ to the right duty and $-c/2$ to the left, the plant from $c$ to the negative distance error is \parencite{nordling2026TaskDescription}
+\begin{equation}
+  G(s) = \frac{k\,(l s + v)}{s^2(\tau s + 1)}, \qquad k = \frac{rK}{b}.
+  \label{eq:plant}
+\end{equation}
+With $r$, $b$ and $K \approx \qty{21}{\radian\per\second}$ of the tables, $k = \rr{kNominal}$.
+The design used $k = 3.6$, half of that value.
+\todogroup{State how $k = 3.6$ was derived. It equals $rK/(2b)$; note that $c/2$ on each wheel already gives $\Delta\omega = Kc$, so the factor $1/2$ needs its own reason, such as a lower steering gain on the floor.}
+With $l = \qty{0.07}{\metre}$, $v = \qty{\rr{SpeedLow}}{\metre\per\second}$ and $\tau = \qty{0.08}{\second}$, the design plant is
+\begin{equation}
+  G(s) = \frac{3.6\,(0.07 s + \rr{SpeedLow})}{s^2(0.08 s + 1)}\,e^{-0.09 s},
+  \label{eq:plant-numbers}
+\end{equation}
+where the delay of $1.5\,T_s = \qty{90}{\milli\second}$ stands for the hold and the median of three pings.
+Here $v\tau = \qty{\rr{vTau}}{\milli\metre}$ is less than $l = \qty{70}{\milli\metre}$, so P control alone would already be stable without the delay; the sensor position of 2026-12-17, behind the axle, would not allow that.
+
+\paragraph{How well do we know $k$?}
+The mismatch that \cref{sec:task2} fits falls linearly with the left duty, and its slope gives $k = \rr{kOpenLoop}$ for \qty{\rr{SpeedHigh}}{\metre\per\second} and \rr{kOpenLoopLow} for \qty{\rr{SpeedLow}}{\metre\per\second}.
+The backward runs give $k = \rr{kBackAll}$ (\cref{sec:b1}).
+The gain is therefore uncertain by a factor of about two, and \cref{sec:task3} checks the margins for $k$ from 2.5 to 7.1.
+
+% ============================================================================
+\section{Task 1: one duty on both wheels}\label{sec:task1}
+\paragraph{Prediction.}
+The models of \cref{tab:wheels} give at duty 0.6 a mismatch of $\Delta\omega/\bar\omega = \qty{\rr{PredM}}{\percent}$: the left wheel is faster, so the robot turns right, away from the wall, with a lateral drift of \qty{\rr{PredY}}{\centi\metre} after \qty{1}{\metre}.
+
+\paragraph{Result.}
+In all three runs the robot turned away from the wall and passed the \qty{450}{\milli\metre} limit after \rr{T1Lrun02Time}--\qty{\rr{T1Lrun03Time}}{\second} (\cref{fig:task1,tab:openloop}).
+The fitted mismatch was $\qty{\rr{TaskOneM}}{\percent}$ (standard deviation \qty{\rr{TaskOneMSd}}{\percent}) for $v = \qty{\rr{SpeedHigh}}{\metre\per\second}$, and \qty{\rr{TaskOneMLow}}{\percent} for \qty{\rr{SpeedLow}}{\metre\per\second}.
+The direction agrees with the prediction, but the size is \rr{PredFactor} times larger: the wheels of R1 and R5 do not differ as much as m5 and m6 do.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{\figs/drift_R3_T1L_run01_20261217_and_2_more_16b62c.pdf}
+\caption{Task 1: distance to the wall against distance travelled, with the fits of \texttt{drift\_fit.py} ($v = \qty{\rr{SpeedHigh}}{\metre\per\second}$, $l = \qty{-0.07}{\metre}$). The start dips because a sensor behind the axle first swings towards the wall.}\label{fig:task1}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Open-loop runs of Tasks 1 (T1L) and 2 (T2L), fitted by \texttt{drift\_fit.py} for both speed estimates. Runs 05--07 of T2L are from 2026-12-24 with the sensor in front. \enquote{No ghosts}: the same fit without readings below \qty{200}{\milli\metre}.}\label{tab:openloop}
+\input{../../results/tables/straightline-r3-open-loop.tex}
+\end{table}
+
+\paragraph{Limits of the fit.}
+The mismatch scales roughly with $1/v^2$, so the uncertain speed dominates its error.
+The speed was measured at the lower F1 duties, not at 0.6/0.6, so the robot was probably faster here and the true mismatch smaller.
+The model also assumes a heading below \qty{0.2}{\radian}, while the fit implies about \qty{\rr{TaskOnePsiEnd}}{\radian} at the end of the runs.
+
+\paragraph{Diagnostic runs.}
+Seven earlier runs of 2026-12-17 (test01, T1\_run01--03, T2\_run01--03) were made with the script set to a wall on the right.
+The robot left faster when we trimmed as for a wall on the right, which revealed the wrong setting.
+We keep the data but do not use it in the results.
+
+% ============================================================================
+\section{Task 2: one duty per wheel}\label{sec:task2}
+\paragraph{Chosen duties.}
+The right wheel is the one away from the wall, at $u_\mathrm{far} = 0.60$.
+The model gives for the left wheel
+\begin{equation}
+  u_L = u_{\mathrm{dz},L} + \frac{K_{\mathrm{dz},R}}{K_{\mathrm{dz},L}}\,(0.60 - u_{\mathrm{dz},R}) = \rr{PredULeft},
+\end{equation}
+a trim of $\rr{PredTrim}$.
+(For a wall on the right the same model trims the right wheel by $+0.018$, the value tried in T2\_run01.)
+This was not enough.
+We increased the trim between runs to $-0.04$, $-0.08$ and $-0.09$, without touching a key during a run, and kept $u_L = 0.51$, $u_R = 0.60$.
+The trim the robot needed has the predicted sign but is \rr{TrimFactor} times larger.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\linewidth]{\figs/drift_R3_T2L_run01_20261217_and_2_more_2552d3.pdf}\hfill
+\includegraphics[width=0.49\linewidth]{\figs/drift_R3_T2L_run05_20261224_and_2_more_df3430.pdf}
+\caption{Task 2. Left: trims $-0.04$, $-0.08$, $-0.09$ on 2026-12-17. Right: trim $-0.09$ on 2026-12-24, with the sensor in front; the points near \qty{160}{\milli\metre} are ghost echoes, which pull the official fits of runs 05 and 06 down at the start.}\label{fig:task2}
+\end{figure}
+
+\paragraph{Result.}
+Four clean runs used the final trim: T2L\_run03 on 2026-12-17 and T2L\_run05--07 on 2026-12-24 (\cref{fig:task2,tab:openloop}).
+The mean mismatch was \qty{\rr{TaskTwoM}}{\percent} with the official fit, and \qty{\rr{TaskTwoClean}}{\percent} without the ghost echoes, against \qty{\rr{TaskOneM}}{\percent} in Task 1: \rr{Improve} and \rr{ImproveClean} times less.
+In terms of lateral drift after \qty{1}{\metre} this is \qty{\rr{TaskTwoCleanY}}{\centi\metre} instead of \qty{\rr{TaskOneY}}{\centi\metre}.
+The factor hardly depends on the speed estimate (\rr{ImproveCleanLow} for \qty{\rr{SpeedLow}}{\metre\per\second}).
+
+\paragraph{The trim did not carry over.}
+On the day it was found, the trim gave \qty{\rr{T2Lrun03M}}{\percent}, with the distance between \rr{TTwoDMin} and \qty{\rr{TTwoDMax}}{\milli\metre} for \qty{\rr{T2Lrun03Time}}{\second}.
+One week later the same duties gave \qty{\rr{SameDay}}{\percent} on average, and the robot passed the \qty{450}{\milli\metre} limit in two of three runs.
+A trim is a calibration of one day, not a property of the robot.
+
+% ============================================================================
+\section{Task 3: PID feedback}\label{sec:task3}
+\subsection{Requirements and method}
+We required a phase margin of at least \ang{45} with the \qty{90}{\milli\second} delay included, a settling distance much shorter than the track, and the course criterion: within \qty{20}{\milli\metre} of $d_\mathrm{ref}$ over the last \qty{1.5}{\metre}.
+We designed by frequency response (Bode), because the delay enters it exactly as a phase, while a root locus needs an approximation of it, and because the crossover frequency directly sets the trade between speed and noise.
+
+\subsection{Design steps}
+\begin{enumerate}
+  \item Choose the crossover $\omega_c$, well below $\pi/T_s = \qty{52}{\radian\per\second}$.
+  \item Choose the phase $\varphi$ the PID adds at $\omega_c$.
+        The plant without the controller has a phase of $\ang{-180} + \arctan(\omega_c l/v) - \arctan(\omega_c\tau) - \omega_c\cdot\qty{0.09}{\second}$, so $\varphi$ sets the phase margin.
+  \item Require $|C(j\omega_c)| = 1/|G(j\omega_c)|$.
+  \item Fix the integral gain to $K_I = K_P\,\omega_c/8$, low enough to cost little phase at $\omega_c$.
+        $K_P = |C|\cos\varphi$ and $K_D = (|C|\sin\varphi + K_I/\omega_c)/\omega_c$ then follow.
+\end{enumerate}
+
+\begin{table}[H]\centering
+\caption{The two designs, for $k = 3.6$ and $v = \qty{\rr{SpeedLow}}{\metre\per\second}$. $|C|$, $\varphi$ and the margins are recomputed from the rounded gains that ran on the robot. Gain margins: the gain may rise or fall by that much. Last row: the phase margin over $k = 2.5$ to 7.1 and both speed estimates.}\label{tab:designs}
+\begin{tabular}{lrr}\toprule
+ & Design 1 & Design 2 \\\midrule
+Crossover $\omega_c$ (rad/s) & 2 & 3 \\
+PID phase $\varphi$ & \ang{\rr{CphaseOne}} & \ang{\rr{CphaseTwo}} \\
+$|G(j\omega_c)|$ & \rr{GmagOne} & \rr{GmagTwo} \\
+$|C(j\omega_c)|$ & \rr{CmagOne} & \rr{CmagTwo} \\
+$K_P$ / $K_I$ / $K_D$ & 3.1 / 0.8 / 1.5 & 5.6 / 2.1 / 2.1 \\\midrule
+Phase margin & \ang{\rr{PMOne}} & \ang{\rr{PMTwo}} \\
+Gain margin up / down (dB) & \rr{GMupOne} / \rr{GMlowOne} & \rr{GMupTwo} / \rr{GMlowTwo} \\
+Phase margin, uncertain $k$ and $v$ & \ang{\rr{PMminOne}} to \ang{\rr{PMmaxOne}} & \ang{\rr{PMminTwo}} to \ang{\rr{PMmaxTwo}} \\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{\figs/fig-bode-designs.pdf}
+\caption{Bode plot of the loop $L = C\,G$ of both designs, with the \qty{90}{\milli\second} delay. The loop is conditionally stable: the integral and the two integrators of the plant put the phase below \ang{-180} at low frequency, so the gain may neither rise nor fall without limit.}\label{fig:bode}
+\end{figure}
+
+Both designs meet the margin requirement at $k = 3.6$ (\cref{tab:designs,fig:bode}); at the lowest gain considered, $k = 2.5$, both fall slightly below \ang{45}.
+The group derived design 1 with the help of an AI assistant; another AI assistant computed design 2 with the same method (see AI use).
+\todogroup{Work through the four steps by hand for design 2 and attach or summarise your calculation.}
+
+\subsection{How the provided controller runs the PID}\label{sec:controller}
+\texttt{StraightLineController} runs once per ping, every $T_s = \qty{60}{\milli\second}$, and we only configured it.
+With $e_k$ the median of the last three valid distances minus $d_\mathrm{ref}$, one step computes
+\begin{align}
+  I_k &= I_{k-1} + e_k T_s, &
+  c^*_k &= K_P e_k + K_I I_k + K_D\,\frac{e_k - e_{k-1}}{T_s}, &
+  c_k &= \min\bigl(c_\mathrm{max}, \max(-c_\mathrm{max}, c^*_k)\bigr).
+\end{align}
+\begin{itemize}
+  \item \textbf{Integral:} a sum (rectangle rule). \textbf{Derivative:} a backward difference without a filter; at the first sample it is zero. The median is the only smoothing, so noise reaches the duties amplified by $K_D/T_s$.
+  \item \textbf{Limit:} $c_\mathrm{max} = 2\min(|u_L| - u_{\mathrm{dz},L},\ |u_R| - u_{\mathrm{dz},R},\ 1-|u_L|,\ 1-|u_R|)$. Each wheel gets half of $c$, so neither wheel can enter its dead zone or exceed full duty. For F1 this is \rr{LimitFOne}, set by the left wheel: $2(0.51 - 0.31)$.
+  \item \textbf{Antiwindup by clamping:} if $c^*_k$ exceeds the limit and $e_k$ has the sign that pushes it further, the new $I_k$ is discarded and $I_{k-1}$ kept. The integral continues as soon as the output leaves the limit or the error changes sign \parencite[§9.3.1]{franklin2019FeedbackDynamicPearson}.
+  \item \textbf{Output:} $u_R = u_{R,0} + c/2$, $u_L = u_{L,0} - c/2$ for a wall on the left and forward driving; the sign of $c$ flips for a wall on the right and for driving backward.
+  \item \textbf{Switching:} a new target loads its row and limit and starts a new PID with a zero integral. A change of direction first holds both duties at zero for \qty{0.5}{\second}.
+\end{itemize}
+A lost or ignored ping leaves the filtered distance at its last value.
+The error then looks constant, so the derivative is zero while the integral keeps growing.
+
+\subsection{Iterations}
+\begin{enumerate}
+  \item \textbf{Design 1, first tests} (T3\_run01--04).
+        Run 01 settled and then hit the near limit when the wall ended.
+        Runs 02 and 03, at another wall, ended after less than \qty{2}{\second} at the far limit: the raw distance jumps by \qty{\rr{RecessJump}}{\milli\metre} within one sample where the wall has a recess.
+        Run 04 deviated by up to \qty{\rr{TThreeRunFour}}{\milli\metre}, pushed by ghost echoes.
+        Changes: a flat stretch of wall, \texttt{--min-valid-mm 200}, and segments of \qty{8}{\second}. The gains stayed.
+  \item \textbf{Design 1, valid tests} (T3\_run05--07, T3off\_run01--04).
+        Stable, but outside the band early in the last \qty{1.5}{\metre} in every run.
+        Conclusion: the loop is too soft for the disturbance at the start.
+  \item \textbf{Design 2} (T3v2\_run01--03, T3v2off\_run01--03).
+        A crossover of \qty{3}{\radian\per\second} instead of 2, which raises $K_P$ by a factor of 1.8.
+        All six runs pass.
+\end{enumerate}
+
+\subsection{Results against prediction}
+\begin{table}[H]\centering\small
+\caption{Task 3 runs judged by \texttt{check\_run.py}: largest deviation from $d_\mathrm{ref}$ over the last part of the segment, and the time after which the distance stays within \qty{20}{\milli\metre}. T3off\_run01 is left out because it started at \qty{289}{\milli\metre}, not at an offset; it is in \cref{tab:all-runs}.}\label{tab:task3}
+\input{../../results/tables/straightline-r3-task3.tex}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{\figs/fig-task3-measured-simulated.pdf}
+\caption{Task 3: three runs per panel (A--C in the order of \cref{tab:task3}), the course simulator with \qty{3.5}{\milli\metre} noise, and the noise-free prediction from \cref{eq:plant-numbers} for a start \qty{33}{\milli\metre} too far. Green: $d_\mathrm{ref} \pm \qty{20}{\milli\metre}$.}\label{fig:task3}
+\end{figure}
+
+\paragraph{Task 3 is achieved with design 2.}
+Over the last \qty{1.5}{\metre} the largest deviation was \rr{DTwoMin}--\qty{\rr{DTwoMax}}{\milli\metre} from $d_\mathrm{ref}$ and \rr{DTwoOffMin}--\qty{\rr{DTwoOffMax}}{\milli\metre} from an offset start, a pass in \rr{DTwoPass} of 3 and \rr{DTwoOffPass} of 3 runs (\cref{tab:task3}).
+Design 1 reached \rr{DOneMin}--\qty{\rr{DOneMax}}{\milli\metre} and \rr{DOneOffMin}--\qty{\rr{DOneOffMax}}{\milli\metre} and passes only over the last \qty{1.0}{\metre}, in four of six runs.
+
+\paragraph{Length of the check.}
+\texttt{check\_run.py} takes the speed from the schedule, here \qty{\rr{SpeedLow}}{\metre\per\second}, so \qty{8}{\second} count as \qty{\rr{TThreeLength}}{\metre}.
+If the robot really drove at \qty{\rr{SpeedHigh}}{\metre\per\second}, the last \qty{1.5}{\metre} are shorter in time, so the check above is the stricter one.
+We also list the last \qty{1.0}{\metre}, because the flat wall was only about \qty{2}{\metre} long.
+
+\paragraph{Offset response.}
+The linear model predicts that the error stays within \qty{20}{\milli\metre} after \qty{\rr{PredSettleTwo}}{\second} for design 2; the robot needed \rr{DTwoOffSettleMin}--\qty{\rr{DTwoOffSettleMax}}{\second}.
+For design 1 it predicts \qty{\rr{PredSettleOne}}{\second}, but the robot needed \rr{DOneOffSettleMin}--\qty{\rr{DOneOffSettleMax}}{\second}: it entered the band as predicted and left it again.
+The predicted undershoot of about \qty{\rr{PredUnderTwo}}{\milli\metre} below the reference did not appear in either design.
+
+\paragraph{The disturbance explains the difference.}
+In every run from $d_\mathrm{ref}$ the robot moved away from the wall in the first seconds, by \rr{PeakMinOne}--\qty{\rr{PeakMaxOne}}{\milli\metre} with design 1 and \rr{PeakMinTwo}--\qty{\rr{PeakMaxTwo}}{\milli\metre} with design 2.
+This is the mismatch that the feedforward leaves, acting until the integral has built up.
+In the design 2 runs the controller held a mean correction of \rr{HeldMean} (\rr{HeldMin} to \rr{HeldMax}) after \qty{4}{\second}.
+A constant duty difference of that size at the input of the model gives peaks of \qty{\rr{PredPeakHeldOne}}{\milli\metre} for design 1 and \qty{\rr{PredPeakHeldTwo}}{\milli\metre} for design 2, close to the measured ones.
+
+\paragraph{The simulator was optimistic.}
+\texttt{straight\_line\_pi.py --simulate} gave \rr{SimOneOffWorst}--\qty{\rr{SimTwoWorst}}{\milli\metre} for both designs, all passes, so it did not warn us about design 1.
+Its wheel models in our schedule file imply a steering gain of $k = \rr{kSimulator}$, almost three times the design value, and a small mismatch, so the simulated loop is stiffer and less disturbed than the real one.
+
+\paragraph{A confounder.}
+In T3\_run05--07 the script ignored \rr{MaskedShareMin}--\qty{\rr{MaskedShareMax}}{\percent} of the pings as ghost echoes, and none in the design 2 runs.
+The held distances (flat parts in \cref{fig:task3}) made these runs harder.
+The offset runs 02--04 of design 1 had no ghost echoes and failed over \qty{1.5}{\metre} as well, so the gains do matter.
+
+% ============================================================================
+\section{Discussion}\label{sec:discussion}
+\todogroup{Rewrite this section in your own words. It is the part of the report that the grading asks for by name.}
+
+\paragraph{Why the robot drifts.}
+Experiment 2 showed four ways in which a wheel motor departs from one linear model \parencite{saloni2026NonlinearChallengesCSME}. In each of them two motors of one type differ, and each acts on the path.
+\begin{itemize}
+  \item \emph{Gain:} at duty 0.6 the averaged left wheel turns at 17.94 and the right one at \qty{17.00}{\radian\per\second}. A constant speed difference makes the heading grow linearly and the drift quadratically with distance.
+  \item \emph{Dead zone:} the start duties are 0.31 and 0.27. This difference is a constant duty offset, so it weighs more the more slowly the robot drives, and one trim fits only one speed.
+  \item \emph{Time constant:} the wheels rise with about \qty{80}{\milli\second} but slow down with about \qty{240}{\milli\second}. Unequal starts leave a heading error, which later shows as a drift in proportion to the distance. A correction that slows one wheel also acts later than one that speeds it up, which the linear plant ignores.
+  \item \emph{Hysteresis:} a turning wheel stops only at about 0.21, below its start duty. The limit $c_\mathrm{max}$, built on the start duty, is therefore on the safe side while driving, but not at the start.
+\end{itemize}
+
+\paragraph{What changes on the floor.}
+The measured mismatch of \qty{\rr{TaskOneM}}{\percent} is \rr{PredFactor} times the prediction, and the trim \rr{TrimFactor} times.
+Three reasons are possible and our data cannot separate them: the model describes other motors than ours; the weight and rolling resistance load the wheels and lower the speed at F1 to about half of the model; and the caster and the floor add a side force.
+
+\paragraph{Why the trim helped but did not suffice.}
+The trim removes the mean mismatch at one operating point on one day.
+What remains is not constant: the battery, the temperature of the motors, the floor and the start angle vary between runs, and in open loop every remainder is integrated twice.
+A mismatch of only \qty{\rr{TaskTwoClean}}{\percent} still gives about \qty{\rr{TaskTwoCleanY}}{\centi\metre} of drift after \qty{1}{\metre}.
+
+\paragraph{Why the feedback did.}
+The feedback measures the result, the distance, instead of predicting it.
+The integral found the missing trim by itself, on average \rr{HeldMean} in duty, although nobody had measured it.
+It comes at a price: noise in the duties, and stability that depends on $l$, $v$ and the delay.
+
+\paragraph{Limits of the linear model.}
+\begin{itemize}
+  \item One gain does not describe all data. The trim sweep gives $k = \rr{kOpenLoop}$--\rr{kOpenLoopLow}, the backward runs \rr{kBackAll}. The held correction of \rr{HeldMean} is larger than the \num{\rr{ResidualDuty}} that the open-loop drift of the same day implies for $k = 3.6$, so either small corrections steer less than the model says, or the mismatch grew during the session.
+  \item The small-angle approximation fails in Task 1, where the fit implies headings of about \qty{\rr{TaskOnePsiEnd}}{\radian}.
+  \item The model has no dead zone, no friction and no caster. These matter little at F1, where the design worked, and a lot when driving backward (\cref{sec:b1}).
+\end{itemize}
+
+% ============================================================================
+\section{Bonus: gain scheduling with dead-zone compensation}\label{sec:bonus}
+\todogroup{The task description asks for the theory in your own words. Rewrite the next two paragraphs.}
+
+\subsection{Method}
+\paragraph{Dead-zone compensation.}
+Below its start duty a wheel does not turn, so the duty for a wanted speed is the duty of the linear part plus the start duty, $u = \omega^*/K_\mathrm{dz} + u_\mathrm{dz}$ with the sign of the motion.
+For our targets the models of \cref{tab:wheels} give \rr{DzFOneL}/\rr{DzFOneR} (left/right) for F1 and \rr{DzFTwoL}/\rr{DzFTwoR} for F2.
+On the floor these are too low, so we replaced them by measured duties: 0.51/0.60 from Task 2 for F1, and 0.59/0.74 for F2, found from the slope of about \qty{21}{\radian\per\second} per unit duty and two open-loop runs (F2ol\_run01 with 0.56/0.68 reached the far limit, F2ol\_run02 with 0.59/0.74 ran nearly straight).
+The dead zone remains in the controller as the correction limit: no wheel may be steered below its start duty.
+
+\paragraph{Gain schedule.}
+The plant depends on the speed: $v$ sets its low-frequency gain $kv$ and its zero $-v/l$.
+If the controller has the same effect per metre travelled, the robot follows the same path at every speed.
+Per metre, the heading responds to a duty difference in proportion to $K/\bar\omega$, so $K_P$ must grow with $\bar\omega$.
+A faster robot collects less integral over time per metre, so $K_I$ must grow with $\bar\omega^2$; its derivative over time is larger by itself, so $K_D$ stays the same.
+With equal local gains $K$ at F1 and F2 this gives, for a speed ratio of \rr{FTwoRatio}, $K_P \times 1.25$, $K_I \times 1.25^2$ and $K_D \times 1$: 7.0/3.3/2.1 from the gains of design 2.
+On a new target the controller loads the new row and resets the integral, because the old integral held the trim of the old speed.
+
+\begin{table}[H]\centering\small
+\caption{The schedule as last used (B1\_run15). $c_\mathrm{max}$: correction limit. Row B1 did not reach its goal. In T3, T3v2 and SW1 the speed of F1 was entered as \qty{7.3}{\radian\per\second}, with the same duties; the value only sets the distance in the check.}\label{tab:schedule}
+\input{../../results/tables/straightline-r3-schedule.tex}
+\end{table}
+
+\subsection{Claimed items}
+\begin{table}[H]\centering\small
+\caption{Claimed bonus items. Figures: \cref{fig:bonus}; all runs: \cref{tab:all-runs}.}\label{tab:claims}
+\begin{tabular}{p{0.24\linewidth}lp{0.45\linewidth}r}\toprule
+Item & Run & Evidence & $B$ \\\midrule
+Second forward speed & F2\_run02 & worst \qty{\rr{F2run2Worst}}{\milli\metre} over the last \qty{1.5}{\metre}: PASS & 0.10 \\
+Standstill to a speed and back & SW1\_run01 & \rr{SWoneDev1} and \qty{\rr{SWoneDev2}}{\milli\metre} in the \qty{2}{\second} after the changes, limit \qty{30}{\milli\metre}; straight over the last \qty{1.0}{\metre} (worst \qty{\rr{SWoneShort}}{\milli\metre}) & 0.05 \\
+Between two forward speeds, both ways & SW2\_run01 & \rr{SWtwoDev1} and \qty{\rr{SWtwoDev2}}{\milli\metre} in the \qty{2}{\second} after the changes, limit \qty{30}{\milli\metre}; \textbf{the last F1 segment exceeds \qty{20}{\milli\metre}, see text} & 0.10 \\\midrule
+\multicolumn{3}{l}{Claimed in total} & 0.25 \\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{F2.}
+The first run with the scaled gains failed with \qty{\rr{F2run1Worst}}{\milli\metre}.
+The correction switched between $\rr{F2run1CorrMin}$ and $\rr{F2run1CorrMax}$, close to its limit of $\pm\rr{LimitFTwo}$: a step of \qty{10}{\milli\metre} in the filtered distance gives a derivative part of \rr{NoiseGainBefore}.
+Lowering $K_D$ from 2.1 to 1.4 reduced the standard deviation of the change of $c$ per sample from \rr{F2run1CorrStep} to \rr{F2run2CorrStep}, and the run passed.
+This departs from the scaling rule and costs phase: at $k = 3.6$ the phase margin drops from \ang{\rr{FTwoPMBefore}} to \ang{\rr{FTwoPMAfter}} (from \ang{\rr{FTwoPMhighBefore}} to \ang{\rr{FTwoPMhighAfter}} at $k = 7.1$), below our own requirement of \ang{45}.
+A filter on the derivative would be the better cure, but the controller code is fixed.
+F2 rests on one passing run.
+
+\paragraph{SW1.}
+At the scheduled speed the F1 segment is \qty{\rr{SWoneLength}}{\metre} long, just too short for a check over \qty{1.5}{\metre}, so \texttt{check\_run.py} prints FAIL with \enquote{too short to judge}.
+The deviation was at most \qty{\rr{SWoneWorst}}{\milli\metre} over the whole segment, so it passes for every shorter length.
+
+\paragraph{SW2.}
+The switching criterion is met: \rr{SWtwoDev1} and \qty{\rr{SWtwoDev2}}{\milli\metre} are within \qty{30}{\milli\metre}.
+The segments are only \rr{SWtwoLength1}, \rr{SWtwoLength2} and \qty{\rr{SWtwoLength3}}{\metre} long.
+Over the last \qty{0.5}{\metre} the first two stay within \qty{20}{\milli\metre} (\rr{SWtwoShort1} and \qty{\rr{SWtwoShort2}}{\milli\metre}), but the last one does not (\qty{\rr{SWtwoShort3}}{\milli\metre}): after the switch back to F1 the robot was still outside the band until \qty{\rr{SWtwoLate}}{\second} after the change, and then stayed within \qty{\rr{SWtwoAfter}}{\milli\metre} until the run ended.
+So this run shows that the disturbance of the switch stays within its limit, but its last segment is too short to show straight driving afterwards.
+We claim the item with this reservation.
+\todogroup{Repeat SW2 on 2027-01-07 with segments of at least \qty{1.5}{\metre}, for example \texttt{F1:5 F2:4 F1:5} on about \qty{5}{\metre} of flat wall, and replace this paragraph. The same schedule makes the F1 segment of SW1 (\texttt{0:1 F1:6 0:2}) long enough too.}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\linewidth]{\figs/R3_F2_run01_20261224_133924.pdf}\hfill
+\includegraphics[width=0.49\linewidth]{\figs/R3_F2_run02_20261224_134333.pdf}\\[4pt]
+\includegraphics[width=0.49\linewidth]{\figs/R3_SW1_run01_20261224_133213.pdf}\hfill
+\includegraphics[width=0.49\linewidth]{\figs/R3_SW2_run01_20261224_134513.pdf}
+\caption{Bonus runs, plotted by \texttt{check\_run.py}. Top: F2 with $K_D = 2.1$ (fails, duties chatter) and with $K_D = 1.4$ (passes). Bottom: standstill--F1--standstill, and F1--F2--F1.}\label{fig:bonus}
+\end{figure}
+
+\subsection{What limited us: a third forward speed}
+F3 must be at least 1.25 times F2.
+With the slope of \qty{21}{\radian\per\second} per unit duty the right wheel would need a duty of about \rr{FThreeRight}, above the 0.85 that leaves room for the correction.
+
+\subsection{What limited us: the backward speed B1, not achieved}\label{sec:b1}
+We do not claim any backward item.
+None of the \rr{BOneRuns} runs (\rr{BOneAttempts} attempts, since run 08 was repeated twice) met the criterion; the best reached \qty{\rr{BOneBest}}{\milli\metre} (\cref{tab:b1,fig:b1}).
+
+\begin{table}[H]\centering\footnotesize
+\caption{All closed-loop backward attempts. Start: largest deviation from $d_\mathrm{ref}$ in the first \qty{3}{\second}, positive away from the wall. Mean $c$: mean logged correction, which is zero when the feedforward is right. Worst: largest deviation over the last \qty{1.5}{\metre} (\texttt{check\_run.py}); all fail.}\label{tab:b1}
+\input{../../results/tables/straightline-r3-b1.tex}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{\figs/fig-b1-attempts.pdf}
+\caption{Backward driving. Left: worst deviation of every attempt. Right: five attempts; run 08c oscillates with growing amplitude.}\label{fig:b1}
+\end{figure}
+
+\paragraph{The iterations.}
+\begin{itemize}
+  \item \emph{Runs 01--03:} feedforward from the open-loop runs BOL00 and BOL03, and rising gains, from 0.5/0.1/0.8 to 1.5/0.6/1.2. The robot came back faster each time, but overshot.
+  \item \emph{Runs 04--07:} feedforward corrected with the mean correction of run 03; lower gains because of a slow oscillation. For 1.0/0.3/0.8 and $k = 3$ the linear model has poles at $\rr{PoleLightRe} \pm \rr{PoleLightIm}j$, a period of \qty{\rr{PoleLightPeriod}}{\second}, like run 06. From run 06 on, the caster was turned backward before the start by rolling the robot about \qty{20}{\centi\metre}.
+  \item \emph{Run 08:} gains 1.0/0.6/2.0 from the identified model. Unstable: the model reproduces this only with an extra delay, for example poles at $\rr{PoleUnstableARe} \pm \rr{PoleUnstableAIm}j$ for $k = 5$ and a delay of \qty{0.15}{\second}.
+  \item \emph{Runs 09--15:} damped gains, feedforward corrected again, and, from run 11 on, \qty{8}{\second} on a longer wall. The worst deviation settled at \rr{BOneBest}--\qty{\rr{BOneLastFive}}{\milli\metre} and did not improve further.
+\end{itemize}
+
+\paragraph{Reason 1: non-minimum phase.}
+In reverse the front sensor trails the axle, and the zero moves to $s = |v|/l = \qty{\rr{BOneZero}}{\radian\per\second}$ in the right half-plane.
+To move away from the wall the robot must first swing the sensor towards it, so every correction starts with the wrong sign.
+The crossover must stay well below \qty{\rr{BOneZero}}{\radian\per\second}, so the loop cannot be made stiff.
+
+\paragraph{Reason 2: the caster and the start.}
+In reverse the caster runs ahead of the drive wheels and pushes the robot aside until it has turned round.
+The start disturbances reached from $\rr{BOneStartToward}$ to \qty{+\rr{BOneStartAway}}{\milli\metre}, with a sign that changed between runs.
+
+\paragraph{Reason 3: the straight trim changed between runs.}
+We identified the backward plant by replaying the logged duties of all backward runs through \cref{eq:plant}, with one steering gain for all runs and one trim and start heading per run.
+The first 11 runs gave $k = \rr{kBackEleven}$ (rms error \qty{\rr{kBackElevenRms}}{\milli\metre}) and all runs together $k = \rr{kBackAll}$ (\qty{\rr{kBackAllRms}}{\milli\metre}).
+The trim $|u_R| - |u_L|$ that would drive straight ranged from \rr{BackTrimMin} to \rr{BackTrimMax}, and the start heading from \ang{\rr{BackHeadMin}} to \ang{\rr{BackHeadMax}}.
+One feedforward cannot fit all of these, and the slow integral has no time to correct it within the segment.
+
+\paragraph{What would solve it.}
+A sensor behind the axle when reversing, or one at each end, makes the backward plant equal to the forward one.
+The group kept the sensor in front; moving it changes $l$, and with it the forward plant and the schedule.
+B1rear\_run01 was meant to test this but ran before the sensor was moved, so it says nothing about the idea.
+
+% ============================================================================
+\section*{Contributions}
+\todogroup{CRediT roles of every member, by the group. Roles of the template: Conceptualization, Methodology, Software, Investigation, Data curation, Formal analysis, Validation, Visualization, Writing -- original draft, Writing -- review and editing, Project administration.}
+
+\begin{description}\setlength{\itemsep}{0pt}
+  \item[林芳亘:] \todogroup{roles}
+  \item[施嘉韙:] \todogroup{roles}
+  \item[彭俊恆:] \todogroup{roles}
+  \item[許芯瑀:] \todogroup{roles}
+  \item[楊承軒:] \todogroup{roles}
+  \item[高至言:] \todogroup{roles}
+  \item[簡妤安:] \todogroup{roles}
+\end{description}
+
+\section*{AI use}
+\begin{itemize}
+  \item \textbf{Another AI assistant} (\todogroup{name the tool}) assisted the group with the derivation of design 1.
+  \item \textbf{Claude (chat)} gave guidance during the lab sessions, checked the simulations, computed the gains of design 2 with the method of design 1, proposed the bonus schedules (v3 to v19), and identified the backward plant.
+  \item \textbf{Claude Code} was asked to process the data and draft this report. In one session it checked the run folders, ran the course analysis scripts on all runs, wrote \texttt{compute.py} with the additional analysis (margins, linear prediction, replay fit) and figures, and wrote the first version of the whole text, the tables, and the pull request. This is more than the one step at a time that the course policy asks for, so the group has to check and rewrite the draft.
+\end{itemize}
+The group drove the robot, recorded all data, and decided what to test and what to claim.
+\todogroup{State which parts you checked, recalculated or rewrote after this draft.}
+
+\printbibliography
+
+\appendix
+\section{All closed-loop runs}\label{app:runs}
+{\scriptsize\setlength{\tabcolsep}{3.5pt}
+\input{../../results/tables/straightline-r3-closed-loop.tex}}
+The open-loop backward runs BOL00 to BOL12 are in the CSV version of this table,
+\path{results/tables/straightline-r3-closed-loop.csv}.
+\end{document}
