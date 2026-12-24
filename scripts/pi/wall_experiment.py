@@ -33,9 +33,10 @@ the robot away from the wall, so a distance below the reference raises its duty.
 --wall-side is the side of the robot where the sensor and the wall are.
 
 Safety: q or space stops the motors at once, so does Ctrl+C, and the motors are switched
-off at the end of every run and when anything fails. Start with the robot on a stand or
-in a clear lane, and keep a hand on the power. The default gains are starting values
-from a rough model and must be tuned on the robot.
+off at the end of every run and when anything fails. Closing the SSH session stops them
+too, but not inside tmux. There, or after a lost Wi-Fi link, the robot drives on until its
+time or distance limit. Start on a stand or in a clear lane, and keep a hand on the power.
+The default gains are starting values from a rough model and must be tuned on the robot.
 
   python3 wall_experiment.py fixed --robot R5 --wall-side L
   python3 wall_experiment.py manual --robot R5 --wall-side L
@@ -368,6 +369,25 @@ class RealEnv:
                 self.sensor.close()
 
 
+def stop_on_signals() -> None:
+    """End a run as Ctrl+C does when the script is terminated or its SSH session closes.
+
+    Without a handler these signals end Python at once, and the motor HAT keeps its last duty.
+    A lost Wi-Fi link sends no signal until the Pi closes the session, which can take minutes, and
+    inside tmux none ever comes; without a signal only the limits of the run stop the robot.
+    """
+
+    signals = (signal.SIGTERM, signal.SIGHUP)
+
+    def interrupt(*_: Any) -> None:
+        for sig in signals:  # a second signal must not interrupt the stop or the log
+            signal.signal(sig, signal.SIG_IGN)
+        raise KeyboardInterrupt
+
+    for sig in signals:
+        signal.signal(sig, interrupt)
+
+
 def read_key() -> str:
     """One character from the terminal, read from the file descriptor so that select sees the rest."""
     return os.read(sys.stdin.fileno(), 1).decode(errors="ignore")
@@ -393,7 +413,10 @@ class KeyReader:
         if self._old is not None:
             import termios
 
-            termios.tcsetattr(self._fd, termios.TCSADRAIN, self._old)
+            try:
+                termios.tcsetattr(self._fd, termios.TCSADRAIN, self._old)
+            except (termios.error, OSError):  # the terminal is gone: the log must still be written
+                pass
 
     def __call__(self) -> list[str]:
         if self._old is None:
@@ -706,7 +729,7 @@ def main_straight(a: argparse.Namespace, parser: argparse.ArgumentParser) -> int
     else:
         if not verified:
             print(f"WARNING: the motor mapping of {a.robot} is not marked verified in {MAPPING_FILE}")
-        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+        stop_on_signals()
         env = RealEnv(None, Drive(mapping))
         if not a.yes:
             input(f"Put {a.robot} at the start of a clear lane of at least 2 m, mark where its wheels are, "
@@ -764,7 +787,7 @@ def main(argv: list[str] | None = None) -> int:
         envs = [SimEnv(a.wall_side, a.seed + i) for i in range(len(duties))]
         real = None
     else:
-        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+        stop_on_signals()
         real = RealEnv(hc.Hcsr04(a.trig, a.echo, a.temp_c), Drive(mapping))
         envs = [real] * len(duties)
     print(f"{a.mode} on the {a.wall_side} wall of {a.robot}, results in {out}; q or space stops the motors")

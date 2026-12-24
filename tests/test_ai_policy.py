@@ -106,6 +106,7 @@ EXP34_FILES = {
     "scripts/pi/straight_line_pi.py",
     "scripts/pi/wall_experiment.py",
     "scripts/straight_line_lab_numbers.py",
+    "tests/test_pi_scripts.py",
     "tests/test_straight_line.py",
     "tests/test_straight_line_sim.py",
     "tests/test_straight_line_lab_numbers.py",
