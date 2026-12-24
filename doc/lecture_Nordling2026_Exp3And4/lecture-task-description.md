@@ -1,7 +1,7 @@
 ---
 title: "Experiments 3 and 4: Driving a Duckiebot on a Straight Line"
 author: "Torbjörn E. M. Nordling"
-date: "2026-12-10"
+date: "2026-12-24"
 version: "0.3"
 license: "CC-BY-4.0"
 purpose: "Task description of the combined Experiments 3 and 4 of Automatic Control (ME3602, NCKU, AY115): open-loop drift, trimmed duties, PID feedback from a side ultrasonic distance sensor, and a bonus task on gain scheduling with dead-zone compensation, with the theory, procedure, data checklist, report contents and grading."
@@ -353,7 +353,7 @@ The commands of each step, each with its reason, are in the protocols of [Experi
    Drive both wheels with duty 0.6, the duty of Experiment 2's step, along the track with `wall_experiment.py`, and log the distance;
    the commands are in the [Experiment 3 protocol](protocol-experiment3.md).
    The script starts the robot by itself when the distance has stayed within $300 \pm 10$ mm for 3 s, and stops it below 150 mm or above 450 mm, at the time limit you set, when the echo is lost for several pings in a row, or when you press `q` or space.
-   Set the time limit to the track length divided by the speed plus 1 s, so that the robot stops before the end of the track.
+   Set the time limit to the usable track length divided by the speed, so that the robot stops before the end of the track.
    Repeat at least three times.
    Film one run against the floor marks, and get the robot's speed from the time between them.
 5. **Fit** the wheel mismatch $\Delta\omega/\bar\omega$ of each run with `drift_fit.py`, and compare it with your prediction of Step 3.
