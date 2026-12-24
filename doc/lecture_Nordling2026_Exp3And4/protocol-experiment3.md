@@ -107,7 +107,7 @@ cd ~/exp3_4
 ```bash
 python3 hcsr04_test.py repeat --label motors_off_<DATE>
 ```
-*Why:* a 30-second noise check of the sensor at 300 mm before driving. Expected spread about 3–4 mm. If it is much larger, fix the sensor mounting first: every distance you log later carries this noise.
+*Why:* an 18-second noise check of the sensor at 300 mm before driving. Expected spread about 3–4 mm. If it is much larger, fix the sensor mounting first: every distance you log later carries this noise.
 
 ### 5.2 Measure the robot once
 

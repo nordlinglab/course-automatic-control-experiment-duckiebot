@@ -387,7 +387,7 @@ The commands of each step, each with its reason, are in the protocols of [Experi
    put your gains and the Task 2 feedforward duties into row F1 of your schedule file `schedule_<ROBOT>.json`, and never edit the Python code.
    Tune the gains there if the tests call for it.
 10. **Test:** start at $d_\text{ref}$ and at $d_\text{ref}$ plus a few centimetres, such as 330 mm, and log at least three runs of each.
-    `straight_line_pi.py` starts by itself at $d_\text{ref}$, as `wall_experiment.py` does, and with `--manual-start` when you press Enter, from any distance.
+    `straight_line_pi.py` starts by itself at $d_\text{ref}$, as `wall_experiment.py` does, and with `--manual-start` when you press Enter, from any distance within 60 mm of $d_\text{ref}$.
     It stops at the end of the sequence, below 150 mm or above 450 mm, after 8 pings in a row without an echo, or when you press `q` or space.
     The robot runs straight when the distance stays within $\pm 2$ cm of $d_\text{ref}$ over the last 1.5 m of a segment, as `check_run.py` checks;
     on a short track, check a shorter last stretch, and say so in the report.
