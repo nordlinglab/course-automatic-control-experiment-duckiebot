@@ -28,7 +28,7 @@ and press Enter; measure the distance from the sensor face with a ruler.
   beam     sideways offsets: the width of the beam
   detect   threshold detection with a k-of-n filter: false alarms and misses
   control  noise, derivative noise, and lag of filters, for a distance loop
-  report   verdict from the saved results
+  report   verdict from the results saved in the folder given with --out
   all      wiring, range, repeat, rate, target, beam, detect, control, report
 
 Default pins are BCM numbers: trigger GPIO19 and echo GPIO21, the pads #19 and #21
@@ -36,7 +36,7 @@ of the Adafruit Motor HAT if its numbers are BCM numbers (check with a multimete
 see the wiring test; physical header pins 19 and 21 would be GPIO10 and GPIO9, that
 is --trig 10 --echo 9) (override with --trig
 and --echo). Results go to a folder per run as results.json and raw.csv.
-Put this script in ~/hc-sr04/ on the Pi; the results go to ~/hc-sr04/results/<time>/.
+Put this script in ~/exp3_4/ on the Pi; the results go to ~/hc-sr04/results/<time>/.
 Use --simulate --yes to run every test without hardware (a crude fake, only to
 check the script itself, never a model of the sensor).
 
@@ -770,7 +770,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--trig", type=int, default=DEFAULT_TRIG_BCM, help="trigger pin, BCM number")
     p.add_argument("--echo", type=int, default=DEFAULT_ECHO_BCM, help="echo pin, BCM number")
     p.add_argument("--temp-c", type=float, default=25.0, help="air temperature in C, for the speed of sound")
-    p.add_argument("--out", type=Path, help="output folder (default ~/hcsr04_tests/<time>)")
+    p.add_argument("--out", type=Path, help="output folder (default ~/hc-sr04/results/<time>)")
     p.add_argument("--simulate", action="store_true", help="fake sensor, to check the script")
     p.add_argument("--yes", action="store_true", help="do not wait for Enter (for --simulate)")
     p.add_argument("--seed", type=int, help="seed of the simulator")
