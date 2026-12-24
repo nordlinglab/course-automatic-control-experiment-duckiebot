@@ -374,10 +374,14 @@ def stop_on_signals() -> None:
     Without a handler these signals end Python at once, and the motor HAT keeps its last duty.
     """
 
+    signals = (signal.SIGTERM, signal.SIGHUP)
+
     def interrupt(*_: Any) -> None:
+        for sig in signals:  # a second signal must not interrupt the stop or the log
+            signal.signal(sig, signal.SIG_IGN)
         raise KeyboardInterrupt
 
-    for sig in (signal.SIGTERM, signal.SIGHUP):
+    for sig in signals:
         signal.signal(sig, interrupt)
 
 

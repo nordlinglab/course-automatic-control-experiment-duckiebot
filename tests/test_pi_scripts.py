@@ -59,7 +59,7 @@ class DigitalInputDevice:
     def value(self): return 0.0005 < time.perf_counter() - _trigger[0] < 0.00225
 """
 FAKE_MOTORKIT = """
-import os
+import os, time
 class _Motor:
     def __init__(self, name): self.name = name
     def __setattr__(self, key, value):
@@ -67,6 +67,8 @@ class _Motor:
         if key == "throttle":
             with open(os.environ["MOTOR_LOG"], "a") as fh:
                 fh.write(f"{self.name} {abs(value)}\\n")
+            if value == 0:  # a slow stop, to send a signal in the middle of it
+                time.sleep(float(os.environ.get("STOP_DELAY", "0")))
 class MotorKit:
     def __init__(self): self.motor1, self.motor2 = _Motor("1"), _Motor("2")
 """
@@ -78,52 +80,90 @@ def _duties(log: Path) -> dict[str, float]:
     return {name: float(u) for name, u in (x.split() for x in lines if " " in x)}
 
 
-@pytest.mark.skipif(not hasattr(signal, "SIGHUP"), reason="no SIGHUP on Windows")
+needs_sighup = pytest.mark.skipif(
+    not hasattr(signal, "SIGHUP"), reason="no SIGHUP on Windows"
+)
+STRAIGHT = ["wall_experiment.py", "straight", "--duty", "0.5", "--seconds", "30"]
+FIXED = ["wall_experiment.py", "fixed", "--duties", "0.6", "--out", "OUT"]
+PID = ["straight_line_pi.py", "--schedule", str(SCHEDULE), "--sequence", "F1:30"]
+PID += ["--out", "OUT"]
+
+
+class _Run:
+    """A Pi script running on the stand-in hardware, killed at the end of the test."""
+
+    def __init__(self, tmp_path, command, stdout=subprocess.DEVNULL, **env):
+        fakes = tmp_path / "fakes"
+        fakes.mkdir(exist_ok=True)
+        (fakes / "gpiozero.py").write_text(FAKE_GPIOZERO)
+        (fakes / "adafruit_motorkit.py").write_text(FAKE_MOTORKIT)
+        self.log, self.out = tmp_path / "motors.log", tmp_path / "out"
+        args = [str(self.out) if a == "OUT" else a for a in command]
+        self.process = subprocess.Popen(
+            [sys.executable, str(PI / args[0]), *args[1:], "--yes"],
+            env={
+                **os.environ,
+                "PYTHONPATH": str(fakes),
+                "MOTOR_LOG": str(self.log),
+                "HOME": str(tmp_path),
+                **env,
+            },
+            stdin=subprocess.DEVNULL,
+            stdout=stdout,
+            stderr=subprocess.DEVNULL,
+        )
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        if self.process.poll() is None:
+            self.process.kill()
+        self.process.wait()
+
+    def wait_for(self, condition, what):
+        end = time.monotonic() + 30
+        while not condition(_duties(self.log)):
+            assert self.process.poll() is None and time.monotonic() < end, what
+            time.sleep(0.01)
+
+    def wait_until_driving(self):
+        self.wait_for(lambda u: len(u) == 2 and min(u.values()) > 0, "never drove")
+
+    def files(self):
+        """The logs written: number of CSV files with rows, number of meta files."""
+        csvs = [p for p in self.out.glob("*.csv") if len(p.read_text().split()) > 1]
+        return len(csvs), len(list(self.out.glob("*meta.json")))
+
+
+@needs_sighup
 @pytest.mark.parametrize("signame", ["SIGHUP", "SIGTERM"])
 @pytest.mark.parametrize(
-    "command",
-    [
-        ["wall_experiment.py", "straight", "--duty", "0.5", "--seconds", "30"],
-        ["wall_experiment.py", "fixed", "--duties", "0.6", "--out", "OUT"],
-        ["straight_line_pi.py", "--schedule", str(SCHEDULE)]
-        + ["--sequence", "F1:30", "--out", "OUT"],
-    ],
-    ids=["straight", "fixed", "pid"],
+    "command", [STRAIGHT, FIXED, PID], ids=["straight", "fixed", "pid"]
 )
 def test_motors_stop_when_the_session_ends(tmp_path, command, signame):
-    # A closed or lost SSH session sends SIGHUP to the script it runs. The
-    # motor HAT holds its last duty, so the script must write 0 before it ends.
-    fakes = tmp_path / "fakes"
-    fakes.mkdir()
-    (fakes / "gpiozero.py").write_text(FAKE_GPIOZERO)
-    (fakes / "adafruit_motorkit.py").write_text(FAKE_MOTORKIT)
-    log = tmp_path / "motors.log"
-    args = [str(tmp_path / "out") if a == "OUT" else a for a in command]
-    env = {
-        **os.environ,
-        "PYTHONPATH": str(fakes),
-        "MOTOR_LOG": str(log),
-        "HOME": str(tmp_path),
-    }
-    run = subprocess.Popen(
-        [sys.executable, str(PI / args[0]), *args[1:], "--yes"],
-        env=env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    try:
-        end = time.monotonic() + 30
-        while not (len(_duties(log)) == 2 and min(_duties(log).values()) > 0):
-            assert run.poll() is None and time.monotonic() < end, "motors never ran"
-            time.sleep(0.02)
-        run.send_signal(getattr(signal, signame))
-        run.wait(timeout=10)
-    finally:
-        if run.poll() is None:
-            run.kill()
-            run.wait()
-    assert _duties(log) == {"1": 0.0, "2": 0.0}
+    # A closed SSH session sends SIGHUP to the script it runs. The motor HAT
+    # holds its last duty, so the script must write 0 before it ends.
+    with _Run(tmp_path, command) as run:
+        run.wait_until_driving()
+        run.process.send_signal(getattr(signal, signame))
+        run.process.wait(timeout=10)
+        assert _duties(run.log) == {"1": 0.0, "2": 0.0}
+
+
+@needs_sighup
+@pytest.mark.parametrize("second", ["SIGHUP", "SIGTERM"])
+@pytest.mark.parametrize("command", [FIXED, PID], ids=["fixed", "pid"])
+def test_a_second_signal_during_the_stop_loses_nothing(tmp_path, command, second):
+    with _Run(tmp_path, command, STOP_DELAY="0.4") as run:
+        run.wait_until_driving()
+        run.process.send_signal(signal.SIGHUP)
+        # The first wheel is off and the script waits before the second one.
+        run.wait_for(lambda u: u["1"] == 0.0, "never stopped")
+        run.process.send_signal(getattr(signal, second))
+        run.process.wait(timeout=20)
+        assert _duties(run.log) == {"1": 0.0, "2": 0.0}
+        assert run.files() == (1, 1)
 
 
 def test_q_during_placement_never_starts_the_motors(monkeypatch, tmp_path):
