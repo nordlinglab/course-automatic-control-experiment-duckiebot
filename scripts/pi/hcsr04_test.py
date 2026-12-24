@@ -642,6 +642,9 @@ def test_control(sess: Session) -> None:
         return
     readings, s = p
     x = fill_dropouts(dists(readings))
+    if not x:
+        print("  no valid readings: run the wiring test")
+        return
     filters = {"raw": x, "median3": median_filter(x, 3), "mean5": mean_filter(x, 5), "ema0.3": ema_filter(x, 0.3)}
     rs = summarise(x)
     print(f"  raw: robust sigma {mm(rs['robust_sigma_m'])} mm, outliers {pct(rs['outlier_rate'])}, "

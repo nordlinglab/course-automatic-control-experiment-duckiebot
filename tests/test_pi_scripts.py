@@ -18,12 +18,13 @@
 Requirements, from the docstrings of the scripts and the README in scripts/pi/:
 the motors are off at the end of every run and when anything fails, so also
 when the SSH session that runs the script is cut; q ends a run while the robot
-is being placed.
+is being placed; a sensor test without a single echo reports that and goes on.
 
 No robot is needed: the motor HAT and the GPIO pins are replaced where the
 scripts import them, and the scripts themselves run unchanged.
 """
 
+import argparse
 import os
 import signal
 import subprocess
@@ -174,3 +175,20 @@ def test_q_during_placement_never_starts_the_motors(monkeypatch, tmp_path):
     os.close(write_end)
     assert reason == "operator"
     assert set(written) == {(0.0, 0.0)}
+
+
+def test_control_test_without_any_echo_reports_it(tmp_path, capsys):
+    class Silent:
+        def set_scene(self, **kw):
+            pass
+
+        def measure(self):
+            return hc.Reading(time.perf_counter(), "no_echo_start", None, None)
+
+    args = argparse.Namespace(yes=True, distance=None, interval=0.0001, step_samples=8)
+    sess = hc.Session(Silent(), args, tmp_path / "out")
+    hc.test_control(sess)
+    assert "no valid readings" in capsys.readouterr().out
+    # The report must still work on what was saved.
+    sess.args.need_min, sess.args.need_max = 0.05, 0.5
+    hc.test_report(sess)
