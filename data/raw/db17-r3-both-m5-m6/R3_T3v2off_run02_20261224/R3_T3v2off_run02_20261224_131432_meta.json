@@ -1,0 +1,71 @@
+{
+  "run_id": "R3_T3v2off_run02_20261224_131432",
+  "robot": "R3",
+  "date": "2026-12-24T13:14:54",
+  "simulated": false,
+  "reason": "done",
+  "sequence": [
+    "F1:8"
+  ],
+  "schedule": {
+    "_comment": "R3, Group 03. F1 feedforward from Experiment 3 Task 2 (trim -0.09). Dead zones from the averaged Experiment 2 data (updated_data/results.txt). Ground speed v = 0.72 m / 2.9 s = 0.248 m/s, so speed = v/r = 7.3 rad/s. Iteration 2: Bode design at wc = 3 rad/s, PID phase +45 deg, k = 3.6, kI = kP*wc/8 (iteration 1: wc = 2 rad/s, 3.1/0.8/1.5, offset runs settled in 3.4-4.3 s). sim: right wheel 7.3 rad/s at its F1 duty, left wheel 5 % faster, which reproduces the open-loop drift to 450 mm in about 2.7 s (runs 05 and 06 of 2026-12-24).",
+    "robot": "R3",
+    "wall_side": "L",
+    "d_ref_m": 0.3,
+    "dt": 0.06,
+    "stop_time": 0.5,
+    "dead_zone": {
+      "left_forward": 0.31,
+      "right_forward": 0.27,
+      "left_backward": 0.28,
+      "right_backward": 0.29
+    },
+    "rows": [
+      {
+        "name": "F1",
+        "speed": 7.3,
+        "duty_left": 0.51,
+        "duty_right": 0.6,
+        "kp": 5.6,
+        "ki": 2.1,
+        "kd": 2.1
+      }
+    ],
+    "sim": {
+      "wheel_radius": 0.034,
+      "wheelbase": 0.1,
+      "sensor_ahead": 0.07,
+      "tau": 0.08,
+      "noise_mm": 3.5,
+      "left_forward": {
+        "gain": 38.3,
+        "dead_zone": 0.31
+      },
+      "left_backward": {
+        "gain": 38.3,
+        "dead_zone": 0.28
+      },
+      "right_forward": {
+        "gain": 22.1,
+        "dead_zone": 0.27
+      },
+      "right_backward": {
+        "gain": 22.1,
+        "dead_zone": 0.29
+      }
+    }
+  },
+  "pins": {
+    "trig": 19,
+    "echo": 21,
+    "led": null
+  },
+  "limits_mm": {
+    "near": 150.0,
+    "far": 450.0,
+    "start_tol": 60.0,
+    "min_valid": 200.0,
+    "offset": 0.0
+  },
+  "script": "straight_line_pi.py"
+}

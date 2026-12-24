@@ -1,0 +1,134 @@
+{
+  "run_id": "R3_B1_run14_20261224_144741",
+  "robot": "R3",
+  "date": "2026-12-24T14:47:54",
+  "simulated": false,
+  "reason": "done",
+  "sequence": [
+    "B1:8"
+  ],
+  "schedule": {
+    "_comment": "R3, Group 03. F1 feedforward from Experiment 3 Task 2 (trim -0.09). Dead zones from the averaged Experiment 2 data (updated_data/results.txt). Ground speed v = 0.72 m / 2.9 s = 0.248 m/s, so speed = v/r = 7.3 rad/s. Iteration 2: Bode design at wc = 3 rad/s, PID phase +45 deg, k = 3.6, kI = kP*wc/8 (iteration 1: wc = 2 rad/s, 3.1/0.8/1.5, offset runs settled in 3.4-4.3 s). sim: right wheel 7.3 rad/s at its F1 duty, left wheel 5 % faster, which reproduces the open-loop drift to 450 mm in about 2.7 s (runs 05 and 06 of 2026-12-24). v3: F1 speed set to 9.1 rad/s (v = 0.93 m / 3.0 s = 0.31 m/s, T2L_run07). F2: duties 0.59/0.74 from the local slope K ~ 21 rad/s/duty (F2 open loop 0.36 m/s at 0.56/0.68), checked open loop: 0.97 m / 2.5 s = 0.388 m/s = 1.25 x F1 (F2ol_run02); gains scaled from F1 with K0/Ki = 1: kP x1.25, kI x1.25^2, kD x1. v4: F2 kD 2.1 -> 1.4 because F2_run01 showed the correction chattering between about +-0.4 from sensor noise amplified by D (distance within 271-329 mm, FAIL 29.3 mm). v5: open-loop backward rows BOLxx (gains 0, right duty -0.60, left -0.60+trim) to find the backward feedforward trim; B1 gains 0.5/0.1/0.8 from simulation of the backward plant (RHP zero at v/l = 4.4 rad/s; passes only if the feedforward mismatch is within about 2 %). v6: backward open-loop trim found: BOL00 (trim 0) drifted +30 mm and BOL03 (trim -0.03) -50 mm at 2.7 s, so trim ~ -0.01: B1 duties -0.59/-0.60. sim backward: slope 21 rad/s/duty, intercepts so that -0.59/-0.60 give equal speed (the measured backward trim). v7: B1 gains 0.5/0.1/0.8 -> 1.0/0.3/1.2: B1_run01 drifted slowly away to 393 mm (correction too weak); forward data point to a real steering gain k ~ 3, and the simulation with k = 2.9 and k = 7.1 both stay stable with 1.0/0.3/1.2. v8: B1 1.0/0.3/1.2 -> 1.5/0.6/1.2: B1_run02 came back from 380 mm but too slowly (worst 84 mm); simulation shows the backward pass needs the wheel mismatch below about 3 % in 6 s on any gains (RHP zero at v/l). v9: B1 feedforward from the closed loop: the mean correction over t > 3 s of B1_run03 was -0.069, so the straight duties are -0.555/-0.635 (gains unchanged). v10: B1 gains 1.5/0.6/1.2 -> 1.0/0.3/0.8: with the new feedforward the mean correction after 3 s was 0.000 (B1_run04), but the loop swung to 249 and 339 mm, the non-minimum-phase overshoot the simulation shows for 1.5/0.6/1.2 at k ~ 7 (backward steering gain higher than forward); 1.0/0.3/0.8 stays within about 15-28 mm for k 2.9-7.1 and +-3 % mismatch. v11: B1 1.0/0.3/0.8 -> 0.7/0.2/1.0: B1_run06 (caster pre-rolled backward, dip at 1 s gone) oscillated with a period of about 6 s (269-369 mm); linear backward model with Pade delay gives poles -0.06+-1.02j at k = 3 for 1.0/0.3/0.8 (zeta 0.06, period 6.2 s), and -0.28+-0.75j (zeta 0.35) for 0.7/0.2/1.0, stable for k 2.5-7. v12: backward plant identified from all 11 backward runs (logged duties replayed, rms 10 mm): steering gain 3.7 rad/s^2 per duty, l_eff 0.064 m (as measured), straight |uR|-|uL| drifting from 0.03 to 0.12 over the session, initial heading errors of -2 to -12 deg. B1 feedforward set to the latest straight value 0.12 (-0.535/-0.655); gains 1.0/0.6/2.0 chosen on the identified model (worst 25 mm, mean 17 mm over +-0.02 trim and +-1.7 deg start heading). v14 (sensor stays at the front, fixed mount): B1 gains 0.5/0.15/0.9. B1_run08 (1.0/0.6/2.0) went unstable at ~3.3 rad/s; a linear backward model with an effective delay of 0.15-0.2 s and k ~ 5 reproduces all backward runs (run08 unstable at 3.6 rad/s, run05/06 lightly damped at ~1.5 rad/s). 0.5/0.15/0.9 maximises the worst damping (zeta >= 0.25) over k 3.7-6 and delay 0.12-0.24 s; feedforward -0.535/-0.655 kept. v15: BOL12_run02 (14:30, |uR|-|uL| = 0.12) drifted to the wall (-93 mm at 2.7 s, right wheel too fast) and B1_run08's mean correction implied ~0.02, while runs 04-07 implied 0.08-0.12: the backward straight trim jumps between runs (caster leading in reverse). B1 feedforward set to the latest estimate 0.02: -0.585/-0.605. v16: B1_run09 (0.5/0.15/0.9) was well damped and ran straight but parallel at +57 mm; its mean correction after 3 s (-0.049) gives a straight trim of 0.02 + 0.049 = 0.07, matching runs 04-05 (0.07-0.08); run08's estimate was from an unstable run and BOL12 runs a lower mean duty. B1 feedforward -0.56/-0.63 (trim 0.07), gains unchanged. v17: B1_run10 well damped, feedforward right (mean correction after 3 s 0.013) but a start disturbance (-61 mm at 2.2 s, sign random between runs: run09 +57) decayed too slowly (back within 20 mm at ~5 s). The linear model limits the decay rate to ~0.35-0.5 /s; B1 gains 0.7/0.25/0.9 (median decay 0.51 /s, zeta >= 0.18) and longer segments (B1:8, 2.5 m) so the last 1.5 m starts after the start transient. v18: on the long wall both B1_run11 and B1_run12 sat 15-35 mm too far with mean corrections after 3 s of -0.022 and -0.033, i.e. a straight trim of 0.09-0.10 there (two runs in a row, same sign); B1 feedforward -0.5475/-0.6425 (trim 0.095), gains unchanged. v19: B1_run13 feedforward right (mean correction after 3 s -0.007) but a start dip to 209 mm was followed by an overshoot to +30 mm held for 3 s; the linear model gives 64 % overshoot after a disturbance for kI 0.25 and 39-47 % for kI 0.10-0.15, so kI 0.25 -> 0.12 now that the feedforward is right.",
+    "robot": "R3",
+    "wall_side": "L",
+    "d_ref_m": 0.3,
+    "dt": 0.06,
+    "stop_time": 0.5,
+    "dead_zone": {
+      "left_forward": 0.31,
+      "right_forward": 0.27,
+      "left_backward": 0.28,
+      "right_backward": 0.29
+    },
+    "rows": [
+      {
+        "name": "F1",
+        "speed": 9.1,
+        "duty_left": 0.51,
+        "duty_right": 0.6,
+        "kp": 5.6,
+        "ki": 2.1,
+        "kd": 2.1
+      },
+      {
+        "name": "F2",
+        "speed": 11.4,
+        "duty_left": 0.59,
+        "duty_right": 0.74,
+        "kp": 7.0,
+        "ki": 3.3,
+        "kd": 1.4
+      },
+      {
+        "name": "BOL00",
+        "speed": -9.0,
+        "duty_left": -0.6,
+        "duty_right": -0.6,
+        "kp": 0.0,
+        "ki": 0.0,
+        "kd": 0.0
+      },
+      {
+        "name": "BOL03",
+        "speed": -9.01,
+        "duty_left": -0.57,
+        "duty_right": -0.6,
+        "kp": 0.0,
+        "ki": 0.0,
+        "kd": 0.0
+      },
+      {
+        "name": "BOL06",
+        "speed": -9.02,
+        "duty_left": -0.54,
+        "duty_right": -0.6,
+        "kp": 0.0,
+        "ki": 0.0,
+        "kd": 0.0
+      },
+      {
+        "name": "BOL09",
+        "speed": -9.03,
+        "duty_left": -0.51,
+        "duty_right": -0.6,
+        "kp": 0.0,
+        "ki": 0.0,
+        "kd": 0.0
+      },
+      {
+        "name": "BOL12",
+        "speed": -9.04,
+        "duty_left": -0.48,
+        "duty_right": -0.6,
+        "kp": 0.0,
+        "ki": 0.0,
+        "kd": 0.0
+      },
+      {
+        "name": "B1",
+        "speed": -9.1,
+        "duty_left": -0.5475,
+        "duty_right": -0.6425,
+        "kp": 0.7,
+        "ki": 0.12,
+        "kd": 0.9
+      }
+    ],
+    "sim": {
+      "wheel_radius": 0.034,
+      "wheelbase": 0.1,
+      "sensor_ahead": 0.07,
+      "tau": 0.08,
+      "noise_mm": 3.5,
+      "left_forward": {
+        "gain": 38.3,
+        "dead_zone": 0.31
+      },
+      "left_backward": {
+        "gain": 21.0,
+        "dead_zone": 0.157
+      },
+      "right_forward": {
+        "gain": 22.1,
+        "dead_zone": 0.27
+      },
+      "right_backward": {
+        "gain": 21.0,
+        "dead_zone": 0.167
+      }
+    }
+  },
+  "pins": {
+    "trig": 19,
+    "echo": 21,
+    "led": null
+  },
+  "limits_mm": {
+    "near": 150.0,
+    "far": 450.0,
+    "start_tol": 60.0,
+    "min_valid": 200.0,
+    "offset": 0.0
+  },
+  "script": "straight_line_pi.py"
+}
