@@ -181,23 +181,23 @@ def run_real(cfg: dict[str, Any], seq: list[tuple[str, float]], a: argparse.Name
     flt, mon = we.DistanceFilter(a.offset_mm), we.LimitMonitor(a.near_mm, a.far_mm)
     reason: str | None = None
     try:
-        if not a.yes and not we.place_robot(env, ref_mm, a.offset_mm, a.place_tol_mm, a.hold_s,
-                                            a.manual_start, min_valid_mm=a.min_valid_mm):
-            return "operator"
-        print("starting in 1 s, let go of the robot ...")
-        time.sleep(1.0)
-        for i in range(5):  # pings at rest fill the median filter
-            r = env.measure()
-            raw = None if r.distance_m is None else 1000.0 * r.distance_m
-            d = flt.update(we.ignore_near(raw, a.offset_mm, a.min_valid_mm))
-            rec.add(t_s=-(5 - i) * dt, segment=-1, target="0", speed=0.0, d_raw_mm=raw, status=r.status,
-                    d_mm=d, duty_left=0.0, duty_right=0.0, led=0, event="prime")
-            time.sleep(dt)
-        if flt._last is None:
-            return "sensor_lost"
-        if abs(flt._last - ref_mm) > a.start_tol_mm:
-            return "bad_start"
-        with we.KeyReader() as keys:
+        with we.KeyReader() as keys:  # from the placement on, so that q works there without Enter
+            if not a.yes and not we.place_robot(env, ref_mm, a.offset_mm, a.place_tol_mm, a.hold_s,
+                                                a.manual_start, min_valid_mm=a.min_valid_mm):
+                return "operator"
+            print("starting in 1 s, let go of the robot ...")
+            time.sleep(1.0)
+            for i in range(5):  # pings at rest fill the median filter
+                r = env.measure()
+                raw = None if r.distance_m is None else 1000.0 * r.distance_m
+                d = flt.update(we.ignore_near(raw, a.offset_mm, a.min_valid_mm))
+                rec.add(t_s=-(5 - i) * dt, segment=-1, target="0", speed=0.0, d_raw_mm=raw, status=r.status,
+                        d_mm=d, duty_left=0.0, duty_right=0.0, led=0, event="prime")
+                time.sleep(dt)
+            if flt._last is None:
+                return "sensor_lost"
+            if abs(flt._last - ref_mm) > a.start_tol_mm:
+                return "bad_start"
             t0, k, lost, seg_prev, t_seg = time.perf_counter(), 0, 0, None, 0.0
             while True:
                 env.wait_until(t0 + k * dt)

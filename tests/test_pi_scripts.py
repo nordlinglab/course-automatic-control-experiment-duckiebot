@@ -17,7 +17,8 @@
 
 Requirements, from the docstrings of the scripts and the README in scripts/pi/:
 the motors are off at the end of every run and when anything fails, so also
-when the SSH session that runs the script is cut.
+when the SSH session that runs the script is cut; q ends a run while the robot
+is being placed.
 
 No robot is needed: the motor HAT and the GPIO pins are replaced where the
 scripts import them, and the scripts themselves run unchanged.
@@ -35,6 +36,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 PI = ROOT / "scripts" / "pi"
 SCHEDULE = PI / "schedule_R6_example.json"
+sys.path.insert(0, str(PI))
+
+import hcsr04_test as hc  # noqa: E402
+import straight_line_pi as slp  # noqa: E402
+import wall_experiment as we  # noqa: E402
+
 # An echo of 1.75 ms, which is a wall at about 300 mm.
 FAKE_GPIOZERO = """
 import time
@@ -116,3 +123,54 @@ def test_motors_stop_when_the_session_ends(tmp_path, command, signame):
             run.kill()
             run.wait()
     assert _duties(log) == {"1": 0.0, "2": 0.0}
+
+
+def test_q_during_placement_never_starts_the_motors(monkeypatch, tmp_path):
+    # A terminal passes a key on at once only in cbreak mode; before that it
+    # holds the key until Enter, and entering cbreak mode discards it.
+    termios = pytest.importorskip("termios")
+    import tty
+
+    read_end, write_end = os.pipe()
+    state = {"cbreak": False, "typed": False}
+    monkeypatch.setattr(termios, "tcgetattr", lambda fd: [])
+    monkeypatch.setattr(termios, "tcsetattr", lambda *a: state.update(cbreak=False))
+    monkeypatch.setattr(tty, "setcbreak", lambda fd: state.update(cbreak=True))
+
+    class Sensor:
+        def __init__(self, *a):
+            pass
+
+        def measure(self):
+            if not state["typed"]:
+                state["typed"] = True
+                if state["cbreak"]:
+                    os.write(write_end, b"q")
+            return hc.Reading(time.perf_counter(), "ok", 0.00175, 0.300)
+
+        def close(self):
+            pass
+
+    written = []
+
+    class Drive:
+        def __init__(self, mapping):
+            pass
+
+        def set(self, left, right):
+            written.append((left, right))
+
+    monkeypatch.setattr(hc, "Hcsr04", Sensor)
+    monkeypatch.setattr(we, "Drive", Drive)
+    monkeypatch.setattr(signal, "signal", lambda *a: None)
+    args = slp.build_parser().parse_args(
+        ["--schedule", str(SCHEDULE), "--sequence", "F1:0.3", "--hold-s", "0.3"]
+        + ["--robot", "R6"]
+    )
+    cfg = slp.load_schedule(SCHEDULE)
+    with os.fdopen(read_end) as stdin:
+        monkeypatch.setattr(sys, "stdin", stdin)
+        reason = slp.run_real(cfg, [("F1", 0.3)], args, slp.Recorder())
+    os.close(write_end)
+    assert reason == "operator"
+    assert set(written) == {(0.0, 0.0)}
