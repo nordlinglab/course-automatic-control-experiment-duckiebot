@@ -1,0 +1,9 @@
+robot = "r2"
+motor = "left"
+motor_label = "m3"
+hat = "Adafruit DC & Stepper Motor HAT, PCA9685 at 0x60"
+pwm_frequency_hz = 1600
+quantisation = "pca9685"
+positive_duty_turns = "cw"
+marker = "blue tape on the yellow wheel"
+sync_led = "green LED"

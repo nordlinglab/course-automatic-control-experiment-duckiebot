@@ -1,0 +1,3 @@
+run,video_file,video_sha256,video_bytes,duration_s,resolution,fps_nominal,mode,experiment,sync,pi_log,trials,notes
+R2-L-m3_A_sweep_dense_forward_010to036by020_rep01_20261217,L1.mp4,04bd1b37b864fb97c4c6b5a7ced2e9484543d7152c6e1af0c80575d7f0462dea,8517503,69.028333,832x464,600,stand,A-dense,script+led,,R2-L-m3_A_sweep_forward_010to036by020_rep01_20261217_111900,Tracked from L1.mp4 with hub-following; forward sweep only
+R2-L-m3_C_b060p040_rep01-03_20261217,L2.mp4,9a886e7f2598b62c68a634213f5a5052f62f6f58ed77b91370fa7fdd1a390ca6,8317927,47.846667,832x464,600,stand,C,script+led,,R2-L-m3_C_b060p040_rep01_20261217_112000;R2-L-m3_C_b060p040_rep02_20261217_112013;R2-L-m3_C_b060p040_rep03_20261217_112026,Tracked from L2.mp4 with hub-following

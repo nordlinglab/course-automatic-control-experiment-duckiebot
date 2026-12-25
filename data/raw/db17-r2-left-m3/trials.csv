@@ -1,0 +1,5 @@
+trial,run,script,script_commit,args,start_pi,duration_s,changes,status,notes
+R2-L-m3_A_sweep_forward_010to036by020_rep01_20261217_111900,R2-L-m3_A_sweep_dense_forward_010to036by020_rep01_20261217,motor_trial.py,,A --direction forward --start 0.10 --top 0.36 --step 0.02 --hold 2,2026-12-17T11:19:00,56.0,56,completed,reconstructed schedule
+R2-L-m3_C_b060p040_rep01_20261217_112000,R2-L-m3_C_b060p040_rep01-03_20261217,motor_trial.py,,C --base 0.6 --delta 0.40 --settle 3 --hold 3 --rest 2,2026-12-17T11:20:00,13.0,5,completed,reconstructed schedule
+R2-L-m3_C_b060p040_rep02_20261217_112013,R2-L-m3_C_b060p040_rep01-03_20261217,motor_trial.py,,C --base 0.6 --delta 0.40 --settle 3 --hold 3 --rest 2,2026-12-17T11:20:13,13.0,5,completed,reconstructed schedule
+R2-L-m3_C_b060p040_rep03_20261217_112026,R2-L-m3_C_b060p040_rep01-03_20261217,motor_trial.py,,C --base 0.6 --delta 0.40 --settle 3 --hold 3 --rest 2,2026-12-17T11:20:26,13.0,5,completed,reconstructed schedule
