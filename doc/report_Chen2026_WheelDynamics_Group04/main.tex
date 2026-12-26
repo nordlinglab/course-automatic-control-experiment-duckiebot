@@ -1,0 +1,412 @@
+% !TeX program = lualatex
+% English review draft based on the course article template.
+% Confirm each author contribution before submission.
+% Author names and IDs were transcribed from the registered roster.
+\documentclass[11pt,a4paper]{article}
+\usepackage[UTF8,scheme=plain,fontset=fandol]{ctex}
+\IfFontExistsTF{Microsoft JhengHei}{\setCJKmainfont{Microsoft JhengHei}}{
+  \IfFontExistsTF{Noto Serif CJK TC}{\setCJKmainfont{Noto Serif CJK TC}}{}
+}
+\usepackage{graphicx}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=apa,annotation=false]{biblatex}
+\setcounter{biburllcpenalty}{100}
+\addbibresource{references.bib}
+\input{results.tex}
+
+\title{Wheel Dynamics of Duckiebot R8}
+\author{\begin{tabular}{@{}ll@{}}
+陳晞 & E14111100 \\
+賴鉅元 & E14084183 \\
+林宇恒 & E14116346 \\
+王文中 & E14126545 \\
+陳易謙 & E14131126 \\
+楊舒翔 & E14136477 \\
+\end{tabular}}
+\date{Group 04 \enspace 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This experiment tested whether a single linear first-order model can
+describe the speed of the right wheel of Duckiebot R8. We filmed the
+suspended wheel driven by motor m16 during duty-cycle sweeps in both
+directions and during three repetitions of a four-step PWM sequence.
+The video recorded a wheel marker for speed measurement and an LED to
+align the footage with the Raspberry Pi command logs. The wheel started
+and stopped at duty levels of +\EOneStartDuty{} and +\EOneStopDuty{} in
+the forward direction and -\EOneReverseStartDuty{} and
+-\EOneReverseStopDuty{} in reverse. At duty levels of 0.60 and 1.00, the
+steady speeds were about \ETwoSpeedSix{} and \ETwoSpeedTen{} rad/s.
+The time constants for the 0 to 0.60 and 0.60 to 1.00 steps were
+approximately \ETwoFirstTau{} and \ETwoSecondTau{} ms. The 0.60 to 0 step
+gave a time constant of \ETwoFourthTau{} ms. An LED alignment uncertainty
+of \ETwoClockSigma{} ms limited the delay estimates. The dead zone,
+differing start and stop duties, and changes in time constant support
+using a first-order model locally around each tested condition.
+\end{abstract}
+
+\section{Introduction}
+A linear model makes wheel speed easy to predict from the PWM duty
+cycle. The course experiment tests how well that approximation holds for
+a real DC motor with a gearbox and a PWM driver
+\parencite{nordling2026course}. At small duties, friction can prevent
+the wheel from turning. Once the wheel is turning, its response can
+depend on the operating point and on whether the duty rises or falls.
+
+We tested these effects on the suspended right wheel of Duckiebot R8,
+driven by motor m16. The E1 sweeps were used to identify the lowest
+tested duty levels that started and stopped the wheel in each
+direction. The E2 step tests were used to estimate how gain and time
+constant change with the operating point and to compare acceleration
+and deceleration. We compare the results with the m5 motor case study
+in the Experiment 2 lecture and examine how video timing uncertainty
+affects the comparison.
+
+\section{Theory}
+The course model approximates the relation between signed duty \(u\)
+and wheel angular speed \(\omega_w\) by a first-order transfer function
+\parencite{nordling2026course}
+\begin{equation}
+  \frac{\Omega_w(s)}{U(s)} = \frac{G}{\tau s + 1},
+  \label{eq:first-order-transfer}
+\end{equation}
+where \(G\) is the steady gain in \(\mathrm{rad\,s^{-1}}\) per unit
+duty and \(\tau\) is the time constant. For a step of size \(\Delta u\)
+from an initial steady speed \(\omega_0\), the response with a fitted
+dead time \(\theta\) takes the form
+\begin{equation}
+  \omega_w(t) = \omega_0 + G\Delta u
+    \left(1-\exp\left[-\frac{\max(0,t-\theta)}{\tau}\right]\right).
+  \label{eq:step-model}
+\end{equation}
+After the delay, one time constant corresponds to about 63\% of the
+final speed change. We define the 10--90\% duration from the two
+crossings of the normalized response. Overshoot is the peak excursion
+beyond the final speed, as a fraction of the step-induced speed change.
+Settling means the response enters and stays within 1\% of that change
+around its final speed.
+
+A single linear model predicts motion at every nonzero duty (P1), the
+same \(G\) and \(\tau\) for all steps (P2), and mirror-image responses
+for equal and opposite steps between the same two duty levels (P3).
+The model also predicts an equilibrium speed that depends on the
+present duty alone. The E1 ascending and descending holds test this
+last prediction directly.
+
+\section{Method}
+We tested motor m16 on the right side of Duckiebot R8 with the wheel
+suspended clear of the ground. The Raspberry Pi commanded the PWM
+duty cycle through an Adafruit DC \& Stepper Motor HAT and logged the
+command and sync LED events. A phone recorded a blue tape marker on the
+right wheel and the red sync LED at a nominal \(240\) frames per second,
+following the course procedure for single-motor measurements%
+~\parencite{nordling2026course}. In E1, we ran one sweep in each direction.
+The commanded duty magnitude rose from \(0.10\) to \(0.36\) in \(0.02\)
+increments, then fell back to \(0.10\) before returning to zero. Each
+nonzero level lasted \(2\,\mathrm{s}\). In E2, we repeated the sequence
+\(0 \to 0.60 \to 1.00 \to 0.60 \to 0\) three times, holding each nonzero
+level for \(3\,\mathrm{s}\). The analysis estimated wheel angle from the
+marker position relative to the hub and obtained angular speed from the
+change in unwrapped angle over time. The frame tables retain the original slow-motion playback timestamps.
+For analysis, these were divided by eight to approximate capture time. For E1, a piecewise
+time mapping based on \EOneLedAnchors{} visible LED transitions aligned
+the frames to the
+Raspberry Pi log. For E2, the course script aligned the video to the
+log using the LED transitions. The angular speed estimate used a local
+quadratic fit with a window extending \(23\,\mathrm{ms}\) on either side
+of each frame. The accompanying time-conversion script prepares
+working copies of the frame tables using the recorded calibration anchors.
+
+\paragraph{Analysis verification.}
+The preliminary quality check, parts of the analysis, and the report
+text were prepared with AI assistance. The first author visually
+checked the steady speeds on the two rising-step plots. Verification
+of the fitted parameters against the original trial records is
+pending.
+
+\section{Results}
+
+\subsection{E1 low-duty sweep}
+Figure~\ref{fig:e1-low-duty} shows the forward sweep, and
+Table~\ref{tab:e1-levels} gives the signed angular speeds for both
+directions. At each duty level, we calculated the mean speed over the
+last \(\EOneFinalWindow\,\mathrm{s}\) of the hold. We classified a level
+as turning when the magnitude of its mean speed exceeded
+\(\EOneRestSpeed\,\mathrm{rad\,s^{-1}}\).
+
+On the forward sweep, the first level classified as turning was
+\(u=+\EOneStartDuty\). On the way back down, the first level classified
+as stopped was \(u=+\EOneStopDuty\). The corresponding levels in
+reverse were \(u=-\EOneReverseStartDuty\) and
+\(u=-\EOneReverseStopDuty\). The reverse wheel rotation first crossed
+the threshold at the largest duty magnitude tested. These levels
+have a duty resolution of \(\EOneDutyIncrement\) and come from
+one sweep in each direction.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig-small-duty.pdf}
+  \caption{Commanded duty and estimated angular speed for the E1
+    positive-duty sweep on the suspended right wheel of R8. The
+    shaded band identifies the \(u=0.20\) hold.}
+  \label{fig:e1-low-duty}
+\end{figure}
+\begin{table}[htbp]
+  \centering
+  \caption{Mean signed angular speed (rad/s) over the last
+    \(\EOneFinalWindow\,\mathrm{s}\) at each E1 duty level. Increasing
+    and decreasing refer to the duty magnitude. The maximum duty was held
+    once in each direction.}
+  \label{tab:e1-levels}
+  \begin{tabular}{@{}r rrrr@{}}
+  \hline
+  & \multicolumn{2}{c}{Forward (\(u>0\))}
+  & \multicolumn{2}{c}{Reverse (\(u<0\))} \\
+  Duty magnitude & Increasing & Decreasing & Increasing & Decreasing \\
+  \hline
+  \EOneLevelRows
+  \hline
+  \end{tabular}
+\end{table}
+
+\subsection{E2 steady-state speed}
+Across the three repetitions, the pooled steady speeds were approximately
+\(\ETwoSpeedSix\,\mathrm{rad\,s^{-1}}\) at \(u=0.60\) and
+\(\ETwoSpeedTen\,\mathrm{rad\,s^{-1}}\) at \(u=1.00\).
+
+The course alignment matched five LED transitions and reported a timing
+uncertainty of \(10.7\,\mathrm{ms}\). A separate check using six transitions
+observed across multiple image blocks gave \(12.1\,\mathrm{ms}\). Both
+exceed the \(10\,\mathrm{ms}\) quality threshold. These results support
+a comparison of speeds in the settled portions of the response. The
+command-to-motion delay remains undetermined at the required precision.
+
+The 10--90\% durations below use the mean trace, and the reported
+spreads use the sample standard deviation of separate estimates for
+the three repetitions. The course noise criterion did not resolve
+a 1\% settling time for any of the four mean responses. It resolved
+overshoot only on the mean trace of the \(0.60\) to \(1.00\) step.
+
+\subsection{E2 step from \(0\) to \(0.60\)}
+Figure~\ref{fig:e2-step-six} shows the \(0 \to 0.60\) response over three
+repetitions. The first-order model with dead time gave a time constant
+of \((\ETwoFirstTau \pm \ETwoFirstTauSpread)\,\mathrm{ms}\) and a delay
+of \((\ETwoFirstDelay \pm \ETwoFirstDelaySpread)\,\mathrm{ms}\), where
+the spreads are the sample standard deviations of the three separate
+fits. We checked sensitivity to video--command alignment by refitting
+after shifting all three time axes together by \(\pm\ETwoClockSigma\,
+\mathrm{ms}\), the residual timing uncertainty stored as
+\textit{timing\_sd\_s} in the processed run's clock metadata
+(\textit{data/schema.md}, Section~10.3). The refitted time constant
+ranged from \(\ETwoFirstTauMin\) to \(\ETwoFirstTauMax\,\mathrm{ms}\),
+and the refitted delay ranged from \(0\) to \(\ETwoFirstDelayMax\,
+\mathrm{ms}\). These ranges describe the clock-shift sensitivity. The
+delay estimate is smaller than the alignment uncertainty and includes
+a fit at zero delay.
+The fitted gain was
+\((\ETwoFirstGain \pm \ETwoFirstGainSpread)\,\mathrm{rad\,s^{-1}}\) per
+unit duty. The 10--90\% duration of the mean trace was
+\(\ETwoFirstRise\,\mathrm{ms}\) with a repetition standard deviation of
+\(\ETwoFirstRiseSpread\,\mathrm{ms}\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig-step-06.pdf}
+  \caption{Wheel speed during the \(0 \to 0.60\) duty step. The lower
+    panel shows residuals from the plotted first-order fit. The clock
+    sensitivity in the text was estimated using the separate fits
+    that allowed a nonnegative dead time.}
+  \label{fig:e2-step-six}
+\end{figure}
+% The first author visually checked the 13.5 rad/s plateau in this figure.
+% The group should confirm one repetition against its Pi log and speed trace
+% before describing these AI-assisted results as independently verified.
+\subsection{E2 step from \(0.60\) to \(1.00\)}
+Figure~\ref{fig:e2-step-ten} shows the \(0.60 \to 1.00\) step. The
+first-order fit with dead time gave a time constant of
+\((\ETwoSecondTau \pm \ETwoSecondTauSpread)\,\mathrm{ms}\), a delay of
+\((\ETwoSecondDelay \pm \ETwoSecondDelaySpread)\,\mathrm{ms}\), and a
+gain of \((\ETwoSecondGain \pm \ETwoSecondGainSpread)\,
+\mathrm{rad\,s^{-1}}\) per unit duty. The uncertainties after the
+\(\pm\) signs are the sample standard deviations across the three
+repetitions. Under the common alignment shifts of
+\(\pm\ETwoClockSigma\,\mathrm{ms}\), the time constant ranged from
+\(\ETwoSecondTauMin\) to \(\ETwoSecondTauMax\,\mathrm{ms}\) and the delay
+from \(0\) to \(\ETwoSecondDelayMax\,\mathrm{ms}\). The time constant
+remained smaller than for the step from rest across the tested shifts.
+The mean trace took \(\ETwoSecondRise\,\mathrm{ms}\) to complete 10 to
+90\% of the speed change, with a repetition standard deviation of
+\(\ETwoSecondRiseSpread\,\mathrm{ms}\). Its resolved overshoot was
+\(\ETwoSecondOvershoot\%\) of the speed change. The course criterion
+resolved overshoot in one repetition, so its spread could not be
+estimated.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig-step-10.pdf}
+  \caption{Wheel speed during the \(0.60 \to 1.00\) duty step. The solid
+    curve fits this step, while the dashed curve uses the model
+    estimated from the step to \(0.60\). The lower panel shows residuals
+    from the solid curve.}
+  \label{fig:e2-step-ten}
+\end{figure}
+% The first author visually checked the steady speed of about 22 rad/s.
+
+\subsection{E2 step from \(1.00\) to \(0.60\)}
+The speed fell from about \(\ETwoSpeedTen\) to
+\(\ETwoSpeedSix\,\mathrm{rad\,s^{-1}}\)
+(Figure~\ref{fig:e2-down-six}). The fit gave a gain of
+\((\ETwoThirdGain \pm \ETwoThirdGainSpread)\,\mathrm{rad\,s^{-1}}\) per
+unit duty, a time constant of
+\((\ETwoThirdTau \pm \ETwoThirdTauSpread)\,\mathrm{ms}\), and a delay of
+\((\ETwoThirdDelay \pm \ETwoThirdDelaySpread)\,\mathrm{ms}\). Shifting
+the common clock alignment by \(\pm\ETwoClockSigma\,\mathrm{ms}\) gave
+time constants of \(\ETwoThirdTauMin\)--\(\ETwoThirdTauMax\,\mathrm{ms}\)
+and delays of \(0\)--\(\ETwoThirdDelayMax\,\mathrm{ms}\). The mean
+response took \(\ETwoThirdRise\,\mathrm{ms}\) to go from 10 to 90\% of
+the speed change, with a repetition standard deviation of
+\(\ETwoThirdRiseSpread\,\mathrm{ms}\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig-step-down06.pdf}
+  \caption{Response of the suspended right wheel to the duty decrease
+    from 1.00 to 0.60. The lower panel shows measured minus fitted speed.}
+  \label{fig:e2-down-six}
+\end{figure}
+
+\subsection{E2 step from \(0.60\) to \(0\)}
+The wheel slowed from about \(\ETwoSpeedSix\,\mathrm{rad\,s^{-1}}\)
+to near rest (Figure~\ref{fig:e2-down-zero}). The fit gave a gain of
+\((\ETwoFourthGain \pm \ETwoFourthGainSpread)\,\mathrm{rad\,s^{-1}}\) per
+unit duty, a time constant of
+\((\ETwoFourthTau \pm \ETwoFourthTauSpread)\,\mathrm{ms}\), and a delay of
+\((\ETwoFourthDelay \pm \ETwoFourthDelaySpread)\,\mathrm{ms}\). The
+clock-shift check gave time constants of
+\(\ETwoFourthTauMin\)--\(\ETwoFourthTauMax\,\mathrm{ms}\) and delays of
+\(0\)--\(\ETwoFourthDelayMax\,\mathrm{ms}\). The 10--90\% duration for
+the mean response was \(\ETwoFourthRise\,\mathrm{ms}\), with a
+repetition standard deviation of \(\ETwoFourthRiseSpread\,\mathrm{ms}\).
+Even with the tested clock shifts, the time constant was shorter
+than for the step from rest to \(0.60\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig-step-down0.pdf}
+  \caption{Response of the suspended right wheel after the
+    \(0.60 \to 0\) duty command. The lower panel shows measured minus
+    fitted speed.}
+  \label{fig:e2-down-zero}
+\end{figure}
+
+\section{Discussion}
+Table~\ref{tab:prediction-check} summarizes how the measurements compare
+with the three course predictions. The comparison with motor m5 uses
+the numerical results supplied with the Experiment 2 lecture
+\parencite{nordling2026course}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Linear-model predictions, observations, and plausible explanations.}
+  \label{tab:prediction-check}
+  \begin{tabular}{@{}l p{0.22\linewidth} p{0.30\linewidth} p{0.25\linewidth}@{}}
+  \hline
+  & Linear prediction & Observation & Plausible explanation \\
+  \hline
+  P1 & Any nonzero duty gives a nonzero equilibrium speed.
+     & At low duty the mean speed stayed within the rest threshold.
+     & Static friction must be overcome at start. \\
+  P2 & Gain and time constant are constant.
+     & The two rising-step gains were close, and the second time constant was shorter.
+     & Friction and motor current can vary with operating point. \\
+  P3 & Opposite steps give mirror responses.
+     & Start and stop duties differed, and the decay times depended on the duty pair.
+     & Static and running friction differ. The drive state can also affect deceleration. \\
+  \hline
+  \end{tabular}
+\end{table}
+
+\paragraph{P1.} Using the gain from the step from rest, the linear
+model predicts about \(4.5\,\mathrm{rad\,s^{-1}}\) at \(u=0.20\).
+The forward E1 mean on the rising branch was about
+\(-0.03\,\mathrm{rad\,s^{-1}}\), within the measured rest threshold.
+The lecture example also stayed at rest at \(u=0.20\) and first turned
+at \(u=0.34\), close to our forward start level. Static friction is a
+plausible source of this dead zone. The test did not measure breakaway
+torque directly.
+
+\paragraph{P2.} The two rising-step estimates of \(G\) differ by
+about \(0.39\,\mathrm{rad\,s^{-1}}\) per unit duty, comparable to
+the spread of the estimates on the \(0.60\) to \(1.00\) step. The
+lecture example showed a larger gain change, from about \(29.6\) to
+\(21.3\,\mathrm{rad\,s^{-1}}\) per unit duty. Both motors showed a
+much shorter time constant for the step starting at \(0.60\).
+For m16 the ratio was about \(2.6\), close to the lecture example's
+ratio of about \(2.7\). The ranges from the clock-shift check do not
+overlap, so the tested alignment uncertainty alone cannot explain
+the change. Friction and PWM current may both contribute to the
+operating-point dependence.
+
+\paragraph{P3.} At \(u=+0.30\), the forward speed exceeded the rest
+threshold only when the sweep approached that duty from above.
+The reverse sweep showed the same dependence on the direction of the
+sweep at \(|u|=0.32\). The forward start--stop separation was \(0.04\),
+compared with \(0.12\) for the lecture motor. The time constant for
+\(0.60\) to \(0\) was about one quarter of that for \(0\) to \(0.60\)
+on both motors. The response to \(1.00\) to \(0.60\) was also slower
+than the response to \(0.60\) to \(1.00\) on both motors. Differences
+between static and running friction, together with the electrical
+state of the drive when duty is removed, could account for some of
+this asymmetry. We did not measure motor current or the braking torque.
+
+\paragraph{Limitations.} At the nominal capture rate, one frame is
+about \(4.2\,\mathrm{ms}\). The E2 LED fit gave a larger uncertainty of
+\(\ETwoClockSigma\,\mathrm{ms}\), and the tested clock shifts allowed
+zero fitted delay for every step. Small delays and short transient
+features therefore have limited timing precision. The fitted time
+constants and steady speeds were more robust in the comparisons
+above. E1 sampled in increments of \(\EOneDutyIncrement\) with one
+sweep per direction. The data cover one suspended right wheel, so
+they cannot establish a left--right difference or predict the speed
+of the vehicle on the ground.
+
+\section{Conclusions}
+The E1 sweeps identified a low-duty region in which the wheel remained
+at rest within the measured speed threshold. The wheel started and
+stopped at different duty levels in both directions. The E2 data
+showed that a first-order model can describe the overall shape of
+each step, with substantially different time constants for different
+steps. In particular, increasing duty from \(0.60\) to \(1.00\)
+produced a faster response than increasing it from rest to \(0.60\),
+and returning from \(0.60\) to zero was faster than the reverse step.
+The synchronization uncertainty limits the interpretation of
+millisecond-scale delays. These observations characterize the tested
+suspended right wheel.
+
+\section*{Contributions}
+陳晞 managed and processed the experimental data (Data curation and
+Formal analysis), recorded the suspended-wheel trials (Investigation),
+and visually checked the steady speeds on the two rising-step plots
+(Validation).
+
+王文中 and 楊舒翔 carried out the experiment (Investigation).
+
+賴鉅元, 林宇恒, and 陳易謙 reviewed the work and suggested revisions
+(Writing -- review and editing).
+
+\subsection*{Credit allocation}
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+陳晞 & 1/6 \\
+賴鉅元 & 1/6 \\
+林宇恒 & 1/6 \\
+王文中 & 1/6 \\
+陳易謙 & 1/6 \\
+楊舒翔 & 1/6 \\
+\end{tabular}
+\end{center}
+
+\printbibliography
+\end{document}
