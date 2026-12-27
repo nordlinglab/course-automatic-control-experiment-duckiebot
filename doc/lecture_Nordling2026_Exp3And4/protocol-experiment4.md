@@ -1,7 +1,7 @@
 ---
 title: "Experiment 4: Driving Straight with PID Feedback (Task 3 and the Bonus)"
 author: "Torbjörn E. M. Nordling"
-date: "2026-12-10"
+date: "2026-12-24"
 version: "0.1"
 license: "CC-BY-4.0"
 purpose: "Step-by-step protocol of Experiment 4, the second lab session of Experiments 3 and 4: the schedule file, the simulation, and the commands on the Pi and the laptop for Task 3 and the bonus, each with its reason."
@@ -39,7 +39,7 @@ From the steering correction c to the measured distance d:
 
   G(s) = k (l s + v) / (s² (τ s + 1)),  k = r K / b
 
-with wheel radius r, motor gain K (rad/s per unit duty), wheelbase b, sensor distance l ahead of the axle, robot speed v, and motor time constant τ (all from Experiments 2 and 3).
+with wheel radius r, local motor gain K (rad/s per unit duty, the slope of the wheel's static map at the operating point), wheelbase b, sensor distance l ahead of the axle, robot speed v, and motor time constant τ (all from Experiments 2 and 3).
 
 What this means for the design:
 - **Two integrators (s²):** a steering error turns into a heading error, which turns into a distance error. P control alone stabilises it only if l > v τ, whatever the gain. You need **D action** (or lead).

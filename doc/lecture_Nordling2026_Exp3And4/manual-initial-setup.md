@@ -1,7 +1,7 @@
 ---
 title: "Initial Setup of a Duckiebot for Experiments 3 and 4"
 author: "Torbjörn E. M. Nordling"
-date: "2026-12-10"
+date: "2026-12-24"
 version: "0.1"
 license: "CC-BY-4.0"
 purpose: "One-time setup of a Duckiebot DB17 for Experiments 3 and 4: network and unique hostname, packages, Python environment, copying the Pi scripts, motor mapping, sensor wiring, and a check without moving the robot."
@@ -36,7 +36,7 @@ Platform: Duckiebot DB17 (Raspberry Pi 3B, Raspberry Pi OS Lite "Trixie", Adafru
 | **(laptop)** | PowerShell or Git Bash on your computer | A normal terminal. The prompt does not show the robot's name. |
 
 The Pi has no SSH access until step 1 has put it on the network, so do step 1 on a screen and keyboard (or over any network that already reaches it).
-After step 3 the prompt starts with `(venv)` because the Python environment is active; that is expected.
+After step 3 the prompt starts with `(duckie-venv)` because the Python environment is active; that is expected.
 
 ---
 
@@ -193,7 +193,7 @@ If the mapping is wrong, Task 1 and 2 data show the wrong wheel as faster, and i
 cat ~/fresh_motor_study/metadata/motor_mapping.json
 ```
 
-The file must contain your robot with `"verified": true`. If the file or your robot's entry is missing, create it with the usual DB17 mapping:
+The file must contain your robot with `"verified": true`. If the file or your robot's entry is missing, create it with this example, the default of the scripts, which you must check on your robot because the mappings recorded in `data/raw/` differ between robots:
 
 ```bash
 mkdir -p ~/fresh_motor_study/metadata

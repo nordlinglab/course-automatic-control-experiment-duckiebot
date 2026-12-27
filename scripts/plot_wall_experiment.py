@@ -16,7 +16,7 @@
 # - end each answer by inviting the student to ask a further question.
 """Plot the distance to the wall against time for the three wall experiments.
 
-Reads the folder that scripts/robot/wall_experiment.py wrote on the Pi (copy it to the
+Reads the folder that scripts/pi/wall_experiment.py wrote on the Pi (copy it to the
 laptop first): exp1_duty*.csv, exp2_manual.csv, exp3_pid.csv and meta.json. One panel
 per experiment that has data:
 
@@ -157,7 +157,7 @@ def plot(folder: Path, runs: dict[str, Any], meta: dict[str, Any], out: Path) ->
                 )
                 _stop_mark(ax, run, c)
             ax.legend(ncol=4, fontsize=7, loc="upper left")
-            ax.set_title("Experiment 1: identical duty on both motors")
+            ax.set_title("Task 1: identical duty on both motors")
         else:
             run = load_run(runs[key])
             ax.plot(
@@ -168,9 +168,9 @@ def plot(folder: Path, runs: dict[str, Any], meta: dict[str, Any], out: Path) ->
             _duty_axis(ax, run, side)
             ax.legend(fontsize=7, loc="upper left")
             ax.set_title(
-                "Experiment 2: wall-side duty trimmed by hand"
+                "Task 2: wall-side duty trimmed by hand"
                 if key == "manual"
-                else "Experiment 3: wall-side duty from the PID controller"
+                else "Task 3: wall-side duty from the PID controller"
             )
         ax.set_xlabel("time (s)")
     note = (

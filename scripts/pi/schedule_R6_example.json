@@ -1,0 +1,93 @@
+{
+  "_comment": "EXAMPLE for R6 - every number must be replaced by the group's own Experiment 2 fits and PID design. Feedforward F1 (left 0.675, right 0.60) is from the R6 straight test of 2026-11; dead zones, gains and the sim section are placeholders.",
+  "robot": "R6",
+  "wall_side": "L",
+  "d_ref_m": 0.3,
+  "dt": 0.06,
+  "stop_time": 0.5,
+  "dead_zone": {
+    "left_forward": 0.375,
+    "right_forward": 0.3,
+    "left_backward": 0.335,
+    "right_backward": 0.26
+  },
+  "rows": [
+    {
+      "name": "F1",
+      "speed": 11.4,
+      "duty_left": 0.675,
+      "duty_right": 0.6,
+      "kp": 2.0,
+      "ki": 0.5,
+      "kd": 1.5
+    },
+    {
+      "name": "F2",
+      "speed": 14.25,
+      "duty_left": 0.75,
+      "duty_right": 0.675,
+      "kp": 2.5,
+      "ki": 0.781,
+      "kd": 1.5
+    },
+    {
+      "name": "F3",
+      "speed": 17.812,
+      "duty_left": 0.844,
+      "duty_right": 0.769,
+      "kp": 3.125,
+      "ki": 1.221,
+      "kd": 1.5
+    },
+    {
+      "name": "B1",
+      "speed": -11.4,
+      "duty_left": -0.635,
+      "duty_right": -0.56,
+      "kp": 0.5,
+      "ki": 0.125,
+      "kd": 0.375
+    },
+    {
+      "name": "B2",
+      "speed": -14.25,
+      "duty_left": -0.71,
+      "duty_right": -0.635,
+      "kp": 0.625,
+      "ki": 0.195,
+      "kd": 0.375
+    },
+    {
+      "name": "B3",
+      "speed": -17.812,
+      "duty_left": -0.804,
+      "duty_right": -0.729,
+      "kp": 0.781,
+      "ki": 0.305,
+      "kd": 0.375
+    }
+  ],
+  "sim": {
+    "wheel_radius": 0.033,
+    "wheelbase": 0.1,
+    "sensor_ahead": 0.05,
+    "tau": 0.2,
+    "noise_mm": 3.0,
+    "left_forward": {
+      "gain": 38.0,
+      "dead_zone": 0.375
+    },
+    "left_backward": {
+      "gain": 38.0,
+      "dead_zone": 0.335
+    },
+    "right_forward": {
+      "gain": 38.0,
+      "dead_zone": 0.3
+    },
+    "right_backward": {
+      "gain": 38.0,
+      "dead_zone": 0.26
+    }
+  }
+}

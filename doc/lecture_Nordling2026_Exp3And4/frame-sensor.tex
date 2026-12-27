@@ -24,7 +24,7 @@
     \column{0.49\textwidth}
     \textbf{HC-SR04} on the wall side (\texttt{L} or \texttt{R}), square to the wall.
     \begin{itemize}\setlength{\itemsep}{1pt}
-      \item BCM: VCC 5\,V, GND, Trig GPIO19, Echo GPIO21 through a divider (220\,$\Omega$ in series). \alert{Echo gives 5\,V: never wire it straight to the Pi.}
+      \item BCM: VCC 5\,V, GND, Trig GPIO19, Echo GPIO21 through a divider (220\,$\Omega$ in series, 330--470\,$\Omega$ from the pin to ground). \alert{Echo gives 5\,V: never wire it straight to the Pi.}
       \item A ping every \SampleTimeMs\,ms (\SampleRateHz\,Hz); $d =$ echo time $\times$ speed of sound$/2$; filtered: median of \MedianWindow{} pings.
       \item Reliable 10--50\,cm; at \DistanceRefMm\,mm bias $\le \BiasBoundMm$\,mm, $\sigma \le \SigmaBoundMm$\,mm; measured $\sigma$ 3.8\,mm on the robot.
       \item Ghost echoes at 69--85\,mm (11\,\%): readings below \GhostCutMm\,mm ignored.

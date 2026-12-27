@@ -1,7 +1,7 @@
 ---
 title: "Experiments 3 and 4: Driving a Duckiebot on a Straight Line"
 author: "Torbjörn E. M. Nordling"
-date: "2026-12-10"
+date: "2026-12-24"
 version: "0.3"
 license: "CC-BY-4.0"
 purpose: "Task description of the combined Experiments 3 and 4 of Automatic Control (ME3602, NCKU, AY115): open-loop drift, trimmed duties, PID feedback from a side ultrasonic distance sensor, and a bonus task on gain scheduling with dead-zone compensation, with the theory, procedure, data checklist, report contents and grading."
@@ -56,14 +56,14 @@ Everything you need for the bonus is in this document, so a prepared group can d
 | Thursday 2026-12-10, 11:10–12:00 | room 91202 | Experiment 3 |
 | Thursday 2026-12-24, 11:10–12:00 | room 91202 | Experiment 4 |
 | Thursday 2027-01-07, 10:10–11:00 | room 91202 | Extra time for the experiment |
-| Thursday 2027-01-07, 11:10–12:00 | room 91202 | Each group demonstrates on its robot what it has learnt and implemented; a group that demonstrates gets the report extension below |
+| Thursday 2027-01-07, 11:10–12:00 | room 91202 | Demonstration: each group drives its robot in a straight line along the wall under its own controller; a group that demonstrates gets the report extension below |
 
 **Report deadline: Thursday 2027-01-07 at 23:59 Taipei time.**
-**Extension:** every group that demonstrates on its robot, on 2027-01-07, what it has learnt and implemented automatically gets an extension for handing in the report to **Tuesday 2027-01-12 at 10:00 Taipei time**.
+**Extension:** every group that demonstrates on 2027-01-07 its robot driving in a straight line along the wall under the group's own controller automatically gets an extension for handing in the report to **Tuesday 2027-01-12 at 10:00 Taipei time**.
 The demonstration itself is not graded.
 
-Hand in as in Experiment 2:
-the data goes into the repository with your pull request, together with your report, and the report's PDF goes on Moodle.
+Hand in by pull request, as in Experiment 2, but here you may hand in either the data first and then the report, or both together in one pull request.
+The report's PDF goes on Moodle.
 
 The lectures before each session give you the design methods:
 root locus with lead, lag, PD, PI and PID (weeks 10 and 11), frequency-response design with lead, lag and lead-lag (week 14, the week of Experiment 3), and PID tuning, Ziegler–Nichols, saturation and integrator antiwindup (week 15, before Experiment 4), in Ch. 5, Ch. 6, §4.3 and §9.3.1 of the course book [@franklin2019FeedbackDynamicPearson].
@@ -353,7 +353,7 @@ The commands of each step, each with its reason, are in the protocols of [Experi
    Drive both wheels with duty 0.6, the duty of Experiment 2's step, along the track with `wall_experiment.py`, and log the distance;
    the commands are in the [Experiment 3 protocol](protocol-experiment3.md).
    The script starts the robot by itself when the distance has stayed within $300 \pm 10$ mm for 3 s, and stops it below 150 mm or above 450 mm, at the time limit you set, when the echo is lost for several pings in a row, or when you press `q` or space.
-   Set the time limit to the track length divided by the speed plus 1 s, so that the robot stops before the end of the track.
+   Set the time limit to the usable track length divided by the speed, so that the robot stops before the end of the track.
    Repeat at least three times.
    Film one run against the floor marks, and get the robot's speed from the time between them.
 5. **Fit** the wheel mismatch $\Delta\omega/\bar\omega$ of each run with `drift_fit.py`, and compare it with your prediction of Step 3.
@@ -387,7 +387,7 @@ The commands of each step, each with its reason, are in the protocols of [Experi
    put your gains and the Task 2 feedforward duties into row F1 of your schedule file `schedule_<ROBOT>.json`, and never edit the Python code.
    Tune the gains there if the tests call for it.
 10. **Test:** start at $d_\text{ref}$ and at $d_\text{ref}$ plus a few centimetres, such as 330 mm, and log at least three runs of each.
-    `straight_line_pi.py` starts by itself at $d_\text{ref}$, as `wall_experiment.py` does, and with `--manual-start` when you press Enter, from any distance.
+    `straight_line_pi.py` starts by itself at $d_\text{ref}$, as `wall_experiment.py` does, and with `--manual-start` when you press Enter, from any distance within 60 mm of $d_\text{ref}$.
     It stops at the end of the sequence, below 150 mm or above 450 mm, after 8 pings in a row without an echo, or when you press `q` or space.
     The robot runs straight when the distance stays within $\pm 2$ cm of $d_\text{ref}$ over the last 1.5 m of a segment, as `check_run.py` checks;
     on a short track, check a shorter last stretch, and say so in the report.
