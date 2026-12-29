@@ -1,0 +1,120 @@
+{
+  "run_id": "R1_SW4_run01_20261224_131428",
+  "robot": "R1",
+  "date": "2026-12-24T13:14:53",
+  "simulated": false,
+  "reason": "done",
+  "sequence": [
+    "F2:5.7",
+    "0:1",
+    "B2:7",
+    "0:1",
+    "F2:5.7"
+  ],
+  "schedule": {
+    "_comment": "Group 08, robot R1, BONUS schedule. ROW NAMES DIFFER from schedule_R1.json: F2 here is the Task 3 speed (row F1 of schedule_R1.json, same gains; the duties were 0.579 / 0.600 as in Task 3 up to SW2_run01 and are now trimmed by the mean correction of 0.030 to 0.564 / 0.615), F1 is slower and F3 faster, each step 1.25 times in wheel speed. Speeds are wheel speeds in the air (Experiment 2). F1 duties: linear model with dead zone. F3 duties: measured speeds at duty 0.6 and 1.0. F1 was first trimmed by the mean correction of about 0.025 that the Task 3 speed needed (0.515 / 0.549, up to SW2_run02), then by a further 0.010, its own mean correction, to 0.510 / 0.554. F3 needed the opposite trim: its first run (0.718 / 0.812) had a mean correction of about -0.05, the second (0.743 / 0.787) of +0.02, so it is now in between, 0.733 / 0.797. Measured floor speeds: F1 0.204, F2 0.276, F3 0.44 m/s. B rows: forward gain K with the backward dead zones; B3 also assumes the forward saturation. Backward gains are designed separately for the right-half-plane zero (phase margin about 30 deg in the worst case, below the 45 deg target). F1, F2, F3 and B2 passed on the floor; B1 and B3 are untested, with duties balanced by extrapolating from B2 (floor speed 0.226 m/s) with the slope of the balance seen in the F rows. F1 gains were 1.3 / 0.6 / 1.2 up to SW2_run04 and are now 2.4 / 1.0 / 1.6 (phase margin 52-55 deg for k 7-14), chosen by replaying the measured slow-speed drift. B2 after B2_run01 (-0.539 / -0.620, gains 0.15 / 0.04 / 0.4): balanced from the drift fitted to that run, right minus left -0.064, and gains 0.15 / 0.07 / 0.6 (phase margin 37 deg, below the 45 deg target, because lower gains hold the line too weakly).",
+    "robot": "R1",
+    "wall_side": "L",
+    "d_ref_m": 0.3,
+    "dt": 0.06,
+    "stop_time": 0.5,
+    "dead_zone": {
+      "left_forward": 0.32,
+      "right_forward": 0.28,
+      "left_backward": 0.28,
+      "right_backward": 0.3
+    },
+    "rows": [
+      {
+        "name": "F1",
+        "speed": 13.68,
+        "duty_left": 0.51,
+        "duty_right": 0.554,
+        "kp": 2.4,
+        "ki": 1.0,
+        "kd": 1.6
+      },
+      {
+        "name": "F2",
+        "speed": 17.1,
+        "duty_left": 0.564,
+        "duty_right": 0.615,
+        "kp": 2.0,
+        "ki": 0.8,
+        "kd": 1.4
+      },
+      {
+        "name": "F3",
+        "speed": 21.4,
+        "duty_left": 0.733,
+        "duty_right": 0.797,
+        "kp": 2.0,
+        "ki": 0.8,
+        "kd": 1.6
+      },
+      {
+        "name": "B1",
+        "speed": -13.68,
+        "duty_left": -0.493,
+        "duty_right": -0.55,
+        "kp": 0.15,
+        "ki": 0.04,
+        "kd": 0.7
+      },
+      {
+        "name": "B2",
+        "speed": -17.1,
+        "duty_left": -0.5475,
+        "duty_right": -0.6115,
+        "kp": 0.15,
+        "ki": 0.07,
+        "kd": 0.6
+      },
+      {
+        "name": "B3",
+        "speed": -21.4,
+        "duty_left": -0.716,
+        "duty_right": -0.796,
+        "kp": 0.15,
+        "ki": 0.07,
+        "kd": 0.6
+      }
+    ],
+    "sim": {
+      "wheel_radius": 0.034,
+      "wheelbase": 0.105,
+      "sensor_ahead": 0.06,
+      "tau": 0.22,
+      "noise_mm": 3.0,
+      "left_forward": {
+        "gain": 66.1,
+        "dead_zone": 0.32
+      },
+      "left_backward": {
+        "gain": 66.1,
+        "dead_zone": 0.28
+      },
+      "right_forward": {
+        "gain": 53.4,
+        "dead_zone": 0.28
+      },
+      "right_backward": {
+        "gain": 53.4,
+        "dead_zone": 0.3
+      }
+    }
+  },
+  "pins": {
+    "trig": 19,
+    "echo": 21,
+    "led": null
+  },
+  "limits_mm": {
+    "near": 150.0,
+    "far": 450.0,
+    "start_tol": 60.0,
+    "min_valid": 200.0,
+    "offset": 0.0
+  },
+  "script": "straight_line_pi.py"
+}

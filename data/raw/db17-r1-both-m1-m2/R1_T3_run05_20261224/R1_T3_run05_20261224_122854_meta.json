@@ -1,0 +1,116 @@
+{
+  "run_id": "R1_T3_run05_20261224_122854",
+  "robot": "R1",
+  "date": "2026-12-24T12:29:13",
+  "simulated": false,
+  "reason": "operator",
+  "sequence": [
+    "F1:10"
+  ],
+  "schedule": {
+    "_comment": "Group 08, robot R1 (left m1, right m2). F1 feedforward from Experiment 3 Task 2 (base 0.60 on the right wheel, trim -0.021 on the left = wall-side wheel). Dead zones, gains and tau from Experiment 2. F1 PID gains, design 3: kp 2.0, ki 0.8, kd 1.4 (complex zeros -0.71 +- j0.24), v 0.275 m/s measured in run 03 (3.02 m in 11 s), phase margin 45-49 deg for k between 6 and 14, chosen by replaying the drift measured in run 02. Design 2 (kp 0.99, ki 0.25, kd 0.90) reached 34 mm in run 03. Earlier, design 2: zeros -0.7 and -0.4, Kd 0.90, for v about 0.30 m/s (estimated) and the wheel gain scaled to the floor speed (k about 10), 90 ms delay, phase margin 51 deg. Design 1 (kp 0.438, ki 0.094, kd 0.412) was too weak: run 02 of 2026-12-24 drifted to 357 mm. Rows F2-B3 are still the R6 example (bonus only, not used in Task 3).",
+    "robot": "R1",
+    "wall_side": "L",
+    "d_ref_m": 0.3,
+    "dt": 0.06,
+    "stop_time": 0.5,
+    "dead_zone": {
+      "left_forward": 0.32,
+      "right_forward": 0.28,
+      "left_backward": 0.28,
+      "right_backward": 0.3
+    },
+    "rows": [
+      {
+        "name": "F1",
+        "speed": 17.1,
+        "duty_left": 0.579,
+        "duty_right": 0.6,
+        "kp": 2.0,
+        "ki": 0.8,
+        "kd": 1.4
+      },
+      {
+        "name": "F2",
+        "speed": 14.25,
+        "duty_left": 0.75,
+        "duty_right": 0.675,
+        "kp": 2.5,
+        "ki": 0.781,
+        "kd": 1.5
+      },
+      {
+        "name": "F3",
+        "speed": 17.812,
+        "duty_left": 0.844,
+        "duty_right": 0.769,
+        "kp": 3.125,
+        "ki": 1.221,
+        "kd": 1.5
+      },
+      {
+        "name": "B1",
+        "speed": -11.4,
+        "duty_left": -0.635,
+        "duty_right": -0.56,
+        "kp": 0.5,
+        "ki": 0.125,
+        "kd": 0.375
+      },
+      {
+        "name": "B2",
+        "speed": -14.25,
+        "duty_left": -0.71,
+        "duty_right": -0.635,
+        "kp": 0.625,
+        "ki": 0.195,
+        "kd": 0.375
+      },
+      {
+        "name": "B3",
+        "speed": -17.812,
+        "duty_left": -0.804,
+        "duty_right": -0.729,
+        "kp": 0.781,
+        "ki": 0.305,
+        "kd": 0.375
+      }
+    ],
+    "sim": {
+      "wheel_radius": 0.034,
+      "wheelbase": 0.105,
+      "sensor_ahead": 0.06,
+      "tau": 0.22,
+      "noise_mm": 3.0,
+      "left_forward": {
+        "gain": 66.1,
+        "dead_zone": 0.32
+      },
+      "left_backward": {
+        "gain": 66.1,
+        "dead_zone": 0.28
+      },
+      "right_forward": {
+        "gain": 53.4,
+        "dead_zone": 0.28
+      },
+      "right_backward": {
+        "gain": 53.4,
+        "dead_zone": 0.3
+      }
+    }
+  },
+  "pins": {
+    "trig": 19,
+    "echo": 21,
+    "led": null
+  },
+  "limits_mm": {
+    "near": 150.0,
+    "far": 450.0,
+    "start_tol": 60.0,
+    "min_valid": 200.0,
+    "offset": 0.0
+  },
+  "script": "straight_line_pi.py"
+}

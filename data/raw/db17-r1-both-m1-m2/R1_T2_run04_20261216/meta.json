@@ -1,0 +1,38 @@
+{
+  "runs": {
+    "exp2_manual.csv": {
+      "duty": null,
+      "reason": "timeout",
+      "duration_s": 6.0001,
+      "last_distance_mm": 296.18
+    }
+  },
+  "mode": "manual",
+  "date": "2026-12-16T20:07:51",
+  "robot": "R1",
+  "wall_side": "L",
+  "ref_mm": 300.0,
+  "near_mm": 150.0,
+  "far_mm": 450.0,
+  "ts_s": 0.06,
+  "offset_mm": 0.0,
+  "min_valid_mm": 100.0,
+  "simulated": false,
+  "pins": {
+    "trig": 19,
+    "echo": 21
+  },
+  "mapping": {
+    "L": {
+      "channel": 1,
+      "forward_sign": -1
+    },
+    "R": {
+      "channel": 2,
+      "forward_sign": 1
+    }
+  },
+  "script": "wall_experiment.py",
+  "base": 0.6,
+  "trim0": -0.021
+}

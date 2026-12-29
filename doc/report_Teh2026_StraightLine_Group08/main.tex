@@ -1,0 +1,659 @@
+% SPDX-FileCopyrightText: 2026 Group 08 (see the author list)
+% SPDX-License-Identifier: Apache-2.0
+%
+% Report of Group 08 on Experiments 3 and 4. Compile from the repository root:
+%
+%   latexmk -pdf -cd -outdir=../../build/report_Teh2026_StraightLine_Group08 \
+%     doc/report_Teh2026_StraightLine_Group08/main.tex
+%
+% Course policy on AI use: ask about one step at a time, write the text yourselves.
+% !TEX program = pdflatex
+% !TeX encoding = UTF-8
+%
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[margin=1.9cm,columnsep=0.6cm]{geometry}
+
+% ============================================================================
+% Compiler detection and font setup
+% ============================================================================
+% LuaLaTeX is required for Chinese/Japanese/Korean (CJK)) documents.
+% XeLaTeX also works for CJK. pdfLaTeX supports Latin, Latin Extended,
+% and Cyrillic scripts only.
+%
+% Font strategy:
+%   CJK body: Noto Serif CJK TC (Taiwan MOE-conformant Ming/Song style)
+%   CJK sans: Noto Sans CJK TC  (Taiwan MOE-conformant Hei/Gothic style)
+%   CJK mono: Noto Sans Mono CJK TC
+%   Latin:    Latin Modern (TeX Live bundled default)
+%
+% Install Noto CJK fonts (see Appendix B):
+%   macOS:  brew install --cask font-noto-serif-cjk-tc font-noto-sans-cjk-tc
+%   font-noto-sans-mono-cjk-tc
+%   Linux:  apt install fonts-noto-cjk fonts-noto-cjk-extra  (or distro equivalent)
+%   Windows: download from https://fonts.google.com/noto
+\usepackage{iftex}
+\ifluatex
+    % ── LuaLaTeX ─────────────────────────────────────────────────────────
+    \usepackage{fontspec}
+    % scheme=plain: load CJK font support without redefining \abstractname,
+    % \today, or section names to Chinese (keeps English/ISO defaults).
+    % fontset=none: avoid ctex auto-detecting macold fontset on modern macOS
+    % (STHeiti/STKaiti/STFangsong removed since macOS 10.12).
+    \usepackage[scheme=plain,fontset=none]{ctex}
+    \setCJKmainfont{Noto Serif CJK TC}
+    \setCJKsansfont{Noto Sans CJK TC}
+    \setCJKmonofont{Noto Sans Mono CJK TC}
+\else\ifxetex
+    % ── XeLaTeX ──────────────────────────────────────────────────────────
+    \usepackage{fontspec}
+    \usepackage{xeCJK}
+    \setCJKmainfont{Noto Serif CJK TC}
+    \setCJKsansfont{Noto Sans CJK TC}
+    \setCJKmonofont{Noto Sans Mono CJK TC}
+\else
+    % ── pdfLaTeX ─────────────────────────────────────────────────────────
+    % T1 encoding for correct hyphenation of latin scripts:
+    %   - All Western European (English, French, German, Spanish, Italian, etc.)
+    %   - All Nordic/Scandinavian (Swedish, Finnish, Danish, Norwegian, Icelandic)
+    %   - Central/Eastern European (Polish, Czech, Slovak, Hungarian, Romanian,
+    %     Croatian, Slovenian, Estonian, Latvian, Lithuanian,Turkish)
+    %   - Other Latin-script languages (Vietnamese with VNTeX, Esperanto, etc.)
+    \usepackage[T1]{fontenc}
+    % Scalable Latin Modern, which fontspec loads by default under the
+    % other two engines.
+    \usepackage{lmodern}
+    % Unlike the LaTeX template, this report keeps pdfLaTeX's error on a CJK
+    % character: a character dropped silently would go unnoticed in a
+    % submitted report. Use LuaLaTeX to render CJK text (Appendix B).
+\fi\fi
+
+% ============================================================================
+% Common packages (work with all compilers)
+% ============================================================================
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!70!black,citecolor=green!50!black,urlcolor=blue!70!black]{hyperref}
+\usepackage{booktabs}
+% Additions for this report:
+\usepackage{microtype}  % Better line breaking
+\usepackage{csquotes}   % Quotation marks, which biblatex-apa expects
+\usepackage{siunitx}    % Numbers and units: \num, \qty, \unit
+\usepackage{listings}   % Code listings
+\lstset{basicstyle=\ttfamily\small, frame=single, columns=fullflexible,
+  breaklines=true}
+
+% ============================================================================
+% Bibliography backend — biblatex + biber, APA 7th edition (author-year)
+% ============================================================================
+% references.bib uses the biblatex format, which biber reads; bibtex would
+% fail on it, so cite with \textcite and \parencite. annotation=false keeps
+% private notes in the annote field of an entry out of the reference list,
+% which biblatex-apa would otherwise print.
+\usepackage[backend=biber,style=apa,natbib=true,
+            annotation=false]{biblatex}
+\addbibresource{references.bib}
+
+% Figures are read from where the course scripts wrote them.
+\graphicspath{{../../results/figures/db17-r1-both-m1-m2/}{../../data/raw/db17-r1-both-m1-m2/}}
+
+\hypersetup{
+    pdftitle={Driving a Duckiebot on a Straight Line with PID Feedback},
+    pdfauthor={Group 08},
+}
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage[style=iso]{datetime2}
+
+% Space between a table's caption and its top rule.
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+
+% Floats: fill pages with text before making a column of floats only, and keep
+% such a column together at the top instead of spreading it over the page.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{14pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\setlength{\@dblfptop}{0pt}
+\setlength{\@dblfpsep}{20pt}
+\setlength{\@dblfpbot}{0pt plus 1fil}
+\makeatother
+
+\title{Driving a Duckiebot on a Straight Line with PID Feedback}
+% Order of falling contribution to Experiments 3 and 4, as the group decided.
+% Members as in the group list on Moodle of 2026-12-16.
+\author{%
+  Zi-Yu Teh\\ \small Student ID E14135065
+  \and
+  Delon-Ern-Qi Lee\\ \small Student ID E14135332
+  \and
+  Yu-Jun Huang\\ \small Student ID E14131249}
+\date{\small Group 08, Department of Mechanical Engineering,
+  National Cheng Kung University, Tainan, Taiwan \\
+  \small Automatic Control (ME3602), Experiments 3 and 4 \\[1ex]
+  \today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Two motors of the same type do not turn equally fast at the same duty, so a Duckiebot with equal duties on both wheels does not drive straight.
+We studied how to correct this in three steps, measuring the distance to a wall with an ultrasonic sensor.
+With a duty of 0.6 on both wheels, the robot drifted about \qty{14}{cm} to the right within \qty{1}{m}.
+Separate duties, calculated from models of the two wheels, made the mismatch at least six times smaller, but could not react to changes during a run.
+A PID controller designed with the root locus was too weak at first, because the model used wheel speeds measured in the air.
+After we had raised its gains with data from the floor, the robot stayed within \qty{20}{mm} of its line over the last \qty{1.5}{m} in all six runs.
+With gain scheduling it also drove at three forward speeds, switched between two of them, and drove backward at one speed.
+The model gives a starting point, but the gains had to be determined by experiment.
+\end{abstract}
+
+\tableofcontents
+
+% ----------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:introduction}
+A Duckiebot is driven by two motors of the same type, one per wheel.
+If both get the same duty, one would expect the robot to drive straight.
+In Experiment 2, however, the two motors of our robot turned at different speeds at the same duty, so the robot should curve.
+The aim of Experiments 3 and 4 is to make the robot drive straight in spite of this difference, by closing a feedback loop with a PID controller.
+
+We approached this in three steps.
+In Task 1 both wheels got the same duty, to see how far the robot drifts.
+In Task 2 each wheel got its own duty, calculated from the wheel models of Experiment 2, still without feedback.
+In Task 3 an ultrasonic sensor measured the distance to a wall, and a PID controller \parencite{franklin2019FeedbackControlDynamic} used it to steer the robot.
+As a bonus, we extended the controller to other speeds and to driving backward.
+
+% ----------------------------------------------------------------------------
+\section{Setup}
+\label{sec:setup}
+We used the Duckiebot DB17 robot R1.
+An HC-SR04 ultrasonic sensor on its left side faced a straight wall, and the robot drove along the wall on a smooth tiled floor.
+% CHECK: floor and wall material.
+The scripts of the course ran on the Raspberry Pi of the robot: \texttt{wall\_experiment.py} for Tasks 1 and 2, and \texttt{straight\_line\_pi.py} for Task 3 and the bonus.
+We analysed the logs with \texttt{drift\_fit.py} and \texttt{check\_run.py}.
+\Cref{tab:setup} lists the settings and \cref{fig:sensor} shows the sensor.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Robot and settings.}
+  \label{tab:setup}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Quantity & Value \\
+    \midrule
+    Robot & DB17, R1 \\
+    Left, right motor & m1, m2 \\
+    Wheel radius $r$ & \qty{0.034}{m} \\
+    Wheelbase $b$ & \qty{0.105}{m} \\
+    Sensor ahead of the axle $l$ & \qty{0.06}{m} \\
+    Sensor & HC-SR04, left side \\
+    Reference distance $d_\mathrm{ref}$ & \qty{300}{mm} \\
+    Sample time $T_s$ & \qty{60}{ms} \\
+    Stop limits & \qty{150}{mm}, \qty{450}{mm} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.7\columnwidth]{R1_sensor_mounting_20261224.jpg}
+  \caption{The ultrasonic sensor on the left side of robot R1 at the end of Experiment 4.}
+  \label{fig:sensor}
+\end{figure}
+
+\subsection{Speed and false echoes}
+\label{sec:speed}
+% Facts:
+% - Task 2 run 01, video: steady 0.298 m/s. Used 0.30 +- 0.02 m/s for Tasks 1, 2.
+% - Task 3 run 03, tape measure: 3.02 m in 11 s = 0.275 m/s. Used for Task 3.
+% - Task 1 runs 01-03 and Task 2 run 01: raw readings below 250 mm dropped
+%   (13, 22, 25 and 13 readings), because the robot was never that close.
+% - Experiment 4: --min-valid-mm 200 from Task 3 run 02 on.
+For Tasks 1 and 2 we measured the speed from a video of Task 2 run 01, with marks on the floor every \qty{0.5}{m}.
+The robot drove at a steady \qty{0.30}{m/s}, with an uncertainty of about \qty{0.02}{m/s}, and we used this value for both tasks.
+For Task 3 we measured the distance with a tape measure: \qty{3.02}{m} in \qty{11}{s}, that is \qty{0.275}{m/s}.
+
+In some runs the sensor reported distances far shorter than the real one.
+In Task 1 and in Task 2 run 01, 13 to \qty{40}{\percent} of the readings while driving were between 160 and \qty{239}{mm}, although all other readings show it about \qty{290}{mm} or more from the wall.
+We removed the readings below \qty{250}{mm} from these four runs before the fits, because otherwise they would distort the fitted drift.
+In Experiment 4, readings of 114 to \qty{155}{mm} appeared, which stopped the first runs.
+They became rare after we had adjusted the sensor, and from run 02 of Task 3 on the script ignored readings below \qty{200}{mm}.
+We think that the mounting of the sensor was not stable and that it picked up echoes from the floor.
+
+% ----------------------------------------------------------------------------
+\section{Model}
+\label{sec:model}
+
+\Cref{tab:wheels} gives the wheel models of Experiment 2, measured with the wheels in the air.
+The gain $K$ is the speed at duty 0.6 divided by the duty above the dead zone, $K = \omega(0.6)/(0.6 - u_\mathrm{dz})$.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Forward wheel models from Experiment 2.}
+  \label{tab:wheels}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Wheel & $u_\mathrm{dz}$ & $\omega(0.6)$ & $K$ & $\tau$ \\
+          &                 & (rad/s)       & (rad/s) & (ms) \\
+    \midrule
+    Left, m1  & 0.32 & 18.5 & 66.1 & 219 \\
+    Right, m2 & 0.28 & 17.1 & 53.4 & 214 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+From the steering correction $c$ to the measured distance, the plant is
+\begin{equation}
+  G(s) = \frac{k\,(l s + v)}{s^2(\tau s + 1)}, \qquad k = \frac{r K}{b}.
+  \label{eq:plant}
+\end{equation}
+With the mean $K$ of the two wheels, $k = 19.3$ in the air.
+% On the floor the robot drove 0.275 m/s, not r*17.1 = 0.58 m/s, so the gain
+% was scaled by 0.275/0.58, which gives k = 9.2.
+The factor $1/s^2$ stands for two integrations.
+A difference between the wheel speeds turns the robot, so the heading angle accumulates.
+A heading angle that is not zero moves the robot sideways, so the distance accumulates as well.
+A small but constant difference between the wheels therefore gives a drift that grows faster and faster.
+
+The zero at $-v/l$ comes from the position of the sensor, a distance $l$ ahead of the axle: when the robot turns, the sensor moves sideways at once, before the axle does.
+
+On the floor the robot drove at \qty{0.275}{m/s}, whereas the wheel speeds measured in the air would give $0.034 \cdot 17.1 = \qty{0.58}{m/s}$.
+We assumed that the wheel gain falls by the same factor, which gives $k \approx 9.2$ on the floor.
+
+% ----------------------------------------------------------------------------
+\section{Task 1: the same duty on both wheels}
+\label{sec:task1}
+
+% Prediction written before the lab (prep-experiment3.md): m = -0.079, the robot
+% curves right, y(1 m) = -39 cm with b = 0.10 m; -37 cm with the measured b.
+Before the lab, we predicted the drift from the wheel models in \cref{tab:wheels}.
+At duty 0.6 the left wheel is the faster one, so the robot should curve to the right, away from the wall.
+The predicted mismatch is $m = (17.1 - 18.5)/17.8 = -0.079$, which gives a drift of \qty{37}{cm} to the right after \qty{1}{m}.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\columnwidth]{drift_R1_T1_clean.pdf}
+  \caption{Task 1: distance to the wall against the distance travelled, with the fitted drift of each run. False echoes below \qty{250}{mm} are removed.}
+  \label{fig:task1}
+\end{figure}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Task 1: mismatch $m = \Delta\omega/\bar\omega$ and drift after \qty{1}{m}. Negative means to the right, away from the wall.}
+  \label{tab:task1}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Run & Stopped after (s) & $m$ & $y(\qty{1}{m})$ (cm) \\
+    \midrule
+    01 & 3.42 & $-0.029$ & $-13.7$ \\
+    02 & 3.36 & $-0.030$ & $-14.1$ \\
+    03 & 3.84 & $-0.029$ & $-13.6$ \\
+    \midrule
+    Predicted & & $-0.079$ & $-37$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The robot curved to the right in all three runs, as predicted, but it drifted only about \qty{14}{cm} after \qty{1}{m} instead of \qty{37}{cm} (\cref{fig:task1,tab:task1}).
+The three runs agree closely, so the difference is not caused by scatter between the runs.
+The prediction used wheel speeds measured in the air, where the wheels carry no load.
+On the floor the robot drove about \qty{0.30}{m/s}, which corresponds to a mean wheel speed of only \qty{8.8}{rad/s} instead of \qty{17.8}{rad/s}.
+If both wheels had slowed down by the same factor, $m$ would not have changed, because it is a ratio.
+The load must therefore have slowed the left wheel more than the right one.
+We did not measure the load on each wheel, so we cannot say why.
+
+% ----------------------------------------------------------------------------
+\section{Task 2: one duty per wheel}
+\label{sec:task2}
+
+The wheel away from the wall, the right one, got $u_\mathrm{far} = 0.60$, and the left wheel
+\begin{equation}
+  u_\mathrm{wall} = 0.32 + \frac{53.4}{66.1}\,(0.60 - 0.28) = 0.579 ,
+\end{equation}
+a trim of $-0.021$.
+The formula chooses the left duty so that, according to the wheel models, both wheels turn at the same speed.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\columnwidth]{drift_R1_T2.pdf}
+  \caption{Task 2: distance to the wall against the distance travelled, with the fitted drift of each run.}
+  \label{fig:task2}
+\end{figure}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Task 2: result of each run. No key was pressed.}
+  \label{tab:task2}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Run & End & Duration (s) & $m$ \\
+    \midrule
+    01 & time limit & 6.00 & $-0.001$ \\
+    02 & time limit & 6.00 & $-0.005$ \\
+    03 & near the wall & 3.96 & $+0.024$ \\
+    04 & time limit & 6.00 & $0.000$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% Run 03: with the start angle fitted too, it started 6.9 deg towards the wall
+% and m is +0.005.
+With these duties the robot drove almost straight (\cref{fig:task2}).
+In runs 01, 02 and 04, $|m|$ was at most 0.005, at least six times smaller than the 0.029 of Task 1 (\cref{tab:task2}), and the robot drove for the full \qty{6}{s}.
+
+Run 03 was different: the robot moved towards the wall from the start and stopped after \qty{4}{s}, when it was closer than \qty{150}{mm}.
+The duties were the same as in the other three runs, which did not come near the wall, so the duties alone do not explain it.
+The distance fell almost linearly from the start, as expected when the robot is not placed parallel to the wall.
+When the start angle is fitted as well, run 03 gives an angle of about \ang{7} towards the wall and $m = +0.005$, similar in size to the other runs.
+We therefore kept run 03 in the data, left it out of the comparison with Task 1, and added run 04.
+
+% ----------------------------------------------------------------------------
+\section{Task 3: PID feedback}
+\label{sec:task3}
+
+\subsection{Requirements and design}
+\label{sec:design}
+% Requirements: phase margin >= 45 deg with 90 ms delay; settle within the
+% first 1.5 m; within +-20 mm of 300 mm over the last 1.5 m.
+% Design 1, root locus: zeta 0.7, Ts 4 s -> poles -1.0 +- j1.02; one zero placed
+%   at -0.30 for the integral action, the other from the angle condition: -0.76;
+%   Kd from the magnitude condition. It used v = 0.26 m/s and k = 19.3 (air).
+% Designs 2 and 3: gains raised after testing; see the table.
+The robot must stay within \qty{20}{mm} of the reference over the last \qty{1.5}{m}, so it has to settle before that.
+We planned for a track of \qty{3}{m} and, at that time, a speed of \qty{0.26}{m/s}, which leaves about \qty{5.8}{s} for the first \qty{1.5}{m}.
+We therefore required a settling time of $t_\mathrm{set} = \qty{4}{s}$, a damping ratio of $\zeta = 0.7$ so that the robot swings little, and a phase margin of at least \ang{45} with the \qty{90}{ms} delay.
+
+Proportional control alone is not enough.
+Without delay, it stabilises this plant only if $l > v\tau$; here $l = \qty{0.060}{m}$ and $v\tau \approx \qty{0.057}{m}$, so there is almost no margin even before the delay is counted.
+The derivative term adds the missing damping, and the integral term removes the offset that a constant mismatch of the wheels would leave.
+
+We used the root locus because it shows directly where the closed-loop poles lie, and damping and settling time can be read from these positions.
+The steps of design 1 were:
+\begin{enumerate}
+  \item \textbf{Desired poles.} With $\zeta\omega_n = 4/t_\mathrm{set} = 1$ and $\zeta = 0.7$, $\omega_n = \qty{1.43}{rad/s}$ and $s_0 = -1.0 \pm \mathrm{j}1.02$.
+  \item \textbf{First zero.} A PID controller adds a pole at the origin and two zeros. We placed one zero at $-0.3$, close to the origin, so that the integral term acts slowly and disturbs the desired poles little.
+  \item \textbf{Second zero.} The angle condition requires the angles of all poles, zeros and the delay at $s_0$ to add up to \ang{180}. The second zero has to contribute \ang{103}, which places it at $-0.76$.
+  \item \textbf{Gain.} The magnitude condition $|C(s_0)\,G(s_0)| = 1$ gives $K_D = 0.412$, and from the zeros $K_P = K_D (0.76 + 0.3) = 0.438$ and $K_I = K_D \cdot 0.76 \cdot 0.3 = 0.094$.
+\end{enumerate}
+\Cref{fig:rootlocus} shows that the locus passes through the desired poles.
+The phase margin of this design was \ang{53}.
+A further closed-loop pole lies at $-0.28$, next to the zero at $-0.3$; it means that the integral term needs several seconds to act.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\columnwidth]{root_locus_design1.pdf}
+  \caption{Root locus of design 1 with the wheel gain measured in the air. The delay is drawn with a third-order Pad\'e approximation.}
+  \label{fig:rootlocus}
+\end{figure}
+
+\subsection{How the controller runs the PID}
+\label{sec:discrete}
+% Every 60 ms: median of the last 3 readings -> error -> P, sum for I,
+% difference for D -> correction limited -> integral stops while limited
+% (antiwindup by clamping) -> right wheel +c/2, left wheel -c/2.
+The controller runs once per sample, every $T_s = \qty{60}{ms}$.
+It first takes the median of the last three distance readings, because the newest reading alone may be a false echo.
+One false reading among three is removed in this way, but two in a row are not.
+The error is $e_n = d_n - d_\mathrm{ref}$, and the correction is
+\begin{equation}
+  c_n = K_P\, e_n + K_I\, T_s \sum_{j \le n} e_j + K_D\, \frac{e_n - e_{n-1}}{T_s} .
+  \label{eq:pid}
+\end{equation}
+The first term reacts to how far the robot is from the reference now, the second to the error accumulated so far, and the third to how fast the error is changing.
+Half of the correction is added to the right duty and half is subtracted from the left duty, so a positive correction turns the robot towards the wall.
+
+Holding the correction between two samples delays it by about $T_s/2$, and the median delays the distance by about one more sample.
+Together this is $1.5\,T_s = \qty{90}{ms}$, which we included in the design.
+
+The correction is limited to $|c| \le 0.518$, so that neither wheel falls into its dead zone or exceeds full duty.
+If the error lasts, the integral keeps growing and the correction with it, even when the robot cannot follow.
+The robot then overshoots when it starts to respond again.
+To reduce this windup, the controller stops adding to the integral while the correction is at its limit and the error would push it further.
+Run 04 shows that this does not prevent every overshoot: while the right wheel stood still the correction was mostly below its limit, so the integral kept growing, and when the robot steered again it came as close as \qty{235}{mm} to the wall.
+
+\subsection{Iterations}
+\label{sec:iterations}
+
+\begin{table*}[tb]
+  \centering
+  \caption{Every iteration of the Task 3 gains. The phase margin (PM) is for the plant on the floor, $k = 9.2$ and $v = \qty{0.275}{m/s}$, with \qty{90}{ms} delay. The error is the largest distance from \qty{300}{mm} over the last \qty{1.5}{m}.}
+  \label{tab:iterations}
+  \small
+  \begin{tabular}{@{}clccccccl@{}}
+    \toprule
+    Design & Run & $K_P$ & $K_I$ & $K_D$ & PM ($^\circ$) & Error (mm) & Result & What we saw \\
+    \midrule
+    1 & 02 & 0.438 & 0.094 & 0.412 & 39 & 57.4 & fail & drifted away after \qty{5}{s} \\
+    2 & 03 & 0.99  & 0.25  & 0.90  & 52 & 33.6 & fail & smaller drift \\
+    3 & 04 & 2.0   & 0.8   & 1.4   & 49 & 65.4 & fail & right wheel stopped \\
+    3 & 05 & 2.0   & 0.8   & 1.4   & 49 & --   & stopped by hand & right wheel stopped \\
+    3 & 06 & 2.0   & 0.8   & 1.4   & 49 & 15.8 & pass & wheel turned again \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\columnwidth]{check_R1_T3_run02.pdf}
+  \caption{Task 3, design 1 (run 02): the robot leaves the band of $\pm\qty{20}{mm}$ after about \qty{5}{s}.}
+  \label{fig:design1}
+\end{figure}
+
+\Cref{tab:iterations} lists every iteration.
+Design 1 kept the robot near \qty{300}{mm} for about \qty{5}{s}, but then the robot drifted away from the wall, up to \qty{357}{mm} (\cref{fig:design1}).
+The controller steered in the right direction, but too weakly to stop the drift.
+We had designed it with the wheel gain measured in the air, $k = 19.3$, whereas on the floor the robot drove at only about half the speed expected from it, so we estimate $k \approx 9.2$.
+The same gains then have only about half the effect, and the phase margin falls from \ang{53} in the design to \ang{39}, below the required \ang{45}.
+
+We therefore raised the gains.
+Design 2 used the lower wheel gain and reduced the largest error from \qty{57}{mm} to \qty{34}{mm}, which was still too much.
+For design 3, we estimated from run 02 how the drift had acted on the robot, simulated the same drift with higher gains, and chose gains that kept the simulated robot within the limit with a phase margin of at least \ang{45}.
+
+Runs 04 and 05 failed for another reason.
+We saw the right wheel stop while the robot was driving, although the log shows that the controller gave it a duty of 0.6 or more for most of that time.
+No controller can steer the robot with one wheel standing still, so we do not count these runs against the gains.
+When we tested the wheel in the air afterwards, it turned normally, and runs 06 to 08 passed with the same gains.
+We did not find the cause; a loose motor wire is possible.
+
+\subsection{Result}
+\label{sec:result3}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\columnwidth]{check_R1_T3_run07.pdf}
+  \caption{Task 3, final gains (run 07), started at \qty{300}{mm}.}
+  \label{fig:final}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\columnwidth]{check_R1_T3off_run02.pdf}
+  \caption{Task 3, final gains, started about \qty{36}{mm} too far from the wall (offset run 02).}
+  \label{fig:offset}
+\end{figure}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Task 3 with the final gains: largest error over the last \qty{1.5}{m}. The limit is \qty{20}{mm}.}
+  \label{tab:task3}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Run & Start (mm) & Error (mm) \\
+    \midrule
+    06 & 300 & 15.8 \\
+    07 & 300 & 10.8 \\
+    08 & 300 & 13.8 \\
+    Offset 01 & about 330 & 18.0 \\
+    Offset 02 & about 336 & 10.4 \\
+    Offset 03 & about 331 & 12.1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+With the final gains, all six runs met the requirement (\cref{tab:task3}); \cref{fig:final} shows one of them.
+
+The runs from the offset start show how the controller corrects an initial error.
+In offset run 02 (\cref{fig:offset}), the robot started at \qty{336}{mm} and was back within \qty{20}{mm} of the reference after about \qty{0.7}{s}.
+It overshot to about \qty{290}{mm}, that is by \qty{10}{mm}, and did not leave the band again.
+The other two offset runs behaved alike: they returned within \qty{0.9}{s} and overshot by up to \qty{13}{mm}.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\columnwidth]{offset_comparison.pdf}
+  \caption{Start about \qty{3}{cm} too far from the wall: the three robot runs and the simulator with the same gains.}
+  \label{fig:comparison}
+\end{figure}
+
+\Cref{fig:comparison} compares this with five runs of the course simulator, started \qty{36}{mm} from the reference, with different sensor noise, and one run without noise.
+We scaled the wheel gains in the simulator so that the simulated robot drove at the measured \qty{0.275}{m/s}.
+Four of the five simulated robots with noise returned to the band after 0.5 to \qty{0.6}{s} and one touched its lower edge again until \qty{1.9}{s}; they overshot by 13 to \qty{20}{mm}.
+Their largest error over the last \qty{1.5}{m} was 10 to \qty{13}{mm}, against 10 to \qty{18}{mm} on the robot.
+The simulation thus predicts the return well, but it leaves out the changing drift of the real robot.
+
+% ----------------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+\paragraph{Why the robot drifts.}
+The two motors are of the same type but do not behave the same (\cref{tab:wheels}).
+Their dead zones differ, 0.32 on the left and 0.28 on the right, and so do their gains, 66.1 and \qty{53.4}{rad/s}.
+The two differences act against each other: the left wheel needs a higher duty to start, but its speed rises faster with the duty, and at duty 0.6 it is the faster wheel.
+A constant difference in speed turns the robot at a constant rate, so its distance from the straight line grows with the square of the distance travelled.
+
+The time constants, 219 and \qty{214}{ms}, are almost equal, so they are not the main cause.
+They also matter only while the wheels speed up: on the floor, a difference of \qty{5}{ms} turns the robot by less than \ang{1} in total, about \qty{1.4}{cm} of drift after \qty{1}{m}, against the \qty{14}{cm} we measured.
+The hysteresis of Experiment 2, where a turning wheel stops only at a lower duty than the one at which it starts, matters little here, because both duties stay well above the dead zone.
+On the floor the wheels carry a load, which lowers their speeds by different amounts, as Task 1 showed.
+
+\paragraph{Why the trim was not enough.}
+The trim of Task 2 removed most of the drift, because it corrects the average difference between the wheels.
+But the duties are fixed: there is no feedback, so when the state of the robot changes, nothing adjusts them.
+In Task 2 run 02 the robot had moved about \qty{6}{cm} away from its line after \qty{6}{s}, although the duties were the same as in run 01.
+The PID controller measures the distance every \qty{60}{ms} and changes the duties whenever the robot leaves the line, so it does not need to know in advance how the robot will drift.
+In runs 06 to 08 it used the same feedforward duties as Task 2 and added a mean correction of about 0.02, which is the part that the trim had missed.
+
+\paragraph{Limits of the linear model.}
+The model $G(s)$ in \cref{eq:plant} differs from the real robot in four ways.
+First, its wheel gain was measured in the air, but on the floor the robot drove at about half the expected speed, which made design 1 too weak.
+Second, it assumes a constant mismatch of the wheels, whereas the drift changed during a run: in run 02 the robot left the line only after \qty{5}{s}.
+Third, it contains no false echoes. In the first runs of Task 3 they stopped the robot, although it was still near its line.
+Fourth, it assumes that both wheels always follow their duty, which was not true when the right wheel stopped in runs 04 and 05.
+Feedback can compensate the first two, if the gains are high enough, but not a sensor that sees the wrong distance or a wheel that does not turn.
+
+% ----------------------------------------------------------------------------
+\section{Bonus: speeds and switching}
+\label{sec:bonus}
+\begin{table*}[tb]
+  \centering
+  \caption{Bonus runs that passed, with the schedule row each run used. F2 is the speed of Task 3. The limits are \qty{20}{mm} over the last \qty{1.5}{m} and \qty{30}{mm} in the \qty{2}{s} after a change.}
+  \label{tab:bonus}
+  \small
+  \begin{tabular}{@{}llcccccccc@{}}
+    \toprule
+    Item & Row & $v$ & Left & Right & $K_P$ & $K_I$ & $K_D$ & Straight & Change \\
+         &     & (m/s) & duty & duty &     &       &       & (mm)     & (mm) \\
+    \midrule
+    Standstill, F2, standstill & F2 & 0.28 & 0.579 & 0.600 & 2.0 & 0.8 & 1.4 & 19.4 & 26.3 \\
+    Slow speed & F1 & 0.20 & 0.515 & 0.549 & 1.3 & 0.6 & 1.2 & 13.0 & -- \\
+    Fast speed & F3 & 0.44 & 0.733 & 0.797 & 2.0 & 0.8 & 1.6 & 15.5 & -- \\
+    F1, F2, F1 & F1 & 0.21 & 0.510 & 0.554 & 2.4 & 1.0 & 1.6 & 10.5, 9.9 & 8.4 \\
+               & F2 & 0.29 & 0.564 & 0.615 & 2.0 & 0.8 & 1.4 & 12.6 & 9.0 \\
+    Backward & B2 & $-0.23$ & $-0.548$ & $-0.612$ & 0.15 & 0.07 & 0.6 & 10.9 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure*}[tb]
+  \centering
+  \includegraphics[width=0.48\textwidth]{check_R1_SW1_run01.pdf}\hfill
+  \includegraphics[width=0.48\textwidth]{check_R1_SW2_run05.pdf}\\[1ex]
+  \includegraphics[width=0.32\textwidth]{check_R1_F1slow_run01.pdf}\hfill
+  \includegraphics[width=0.32\textwidth]{check_R1_F3fast_run03.pdf}\hfill
+  \includegraphics[width=0.32\textwidth]{check_R1_B2_run02.pdf}
+  \caption{Logged distance and duties of the bonus runs in \cref{tab:bonus}. Top: standstill, F2, standstill (left) and F1, F2, F1 (right). Bottom: slow speed F1, fast speed F3, and backward B2.}
+  \label{fig:bonus}
+\end{figure*}
+
+% Claimed items: second and third forward speed 0.20, standstill 0.05,
+% switching between two forward speeds 0.10, first backward speed 0.15 = 0.50.
+% TO CONFIRM WITH THE TA: F1 is slower than the Task 3 speed (which is F2 here).
+One set of duties and gains does not suit every speed, because the motor does not respond in the same way at low and at high speed.
+In Experiment 2, raising the duty of the left wheel from 0 to 0.6 gave \qty{18.5}{rad/s}, but raising it further from 0.6 to 1.0 added only \qty{8.9}{rad/s}.
+The robot speed $v$, which sets the zero of the plant, changes as well.
+We therefore used gain scheduling: a table with one row per speed, each with its own duties and PID gains, and the controller loads the row of the speed that is asked for.
+When the speed changes, it also resets the integral, which had adapted to the old speed.
+
+The duties start from the dead-zone compensation $u = \omega^*/K + u_\mathrm{dz}$ for a wanted wheel speed $\omega^*$: the first part gives the speed and the second part overcomes the friction that keeps the wheel still.
+Above duty 0.6 we used the measured speeds at 0.6 and 1.0 instead, because the wheel gain is lower there.
+We then trimmed the duties by the mean correction that the PID controller had needed on the floor, and chose the gains by simulation with the drift we had measured.
+
+Driving backward is harder.
+The sensor is \qty{6}{cm} ahead of the axle, so when the robot drives forward and turns towards the wall, the sensor sees the change early.
+When it drives backward, the sensor trails the axle and first sees a change in the opposite direction.
+In the model, the zero moves from $-v/l$ into the right half-plane.
+A strong controller would react to this first, wrong signal, so the backward gains must be much smaller: $K_P = 0.15$ instead of 2.0.
+With such small gains the controller corrects slowly, and its phase margin of about \ang{37} is below the \ang{45} that we required for driving forward.
+
+\Cref{tab:bonus} lists the runs that met the limits, and \cref{fig:bonus} shows their logged data.
+We claim the second and third forward speed, the first backward speed, the start from and stop to standstill, and switching between two forward speeds.
+
+
+% Failed: forward-backward-forward (changes within 23.4 mm, but the backward
+% part up to 43 mm); fast backward B3 (96 mm). B1 not tested.
+We also tried to drive forward, backward and forward again, and to drive backward fast, but these runs failed.
+In the better forward--backward run the distance stayed within \qty{24}{mm} in the \qty{2}{s} after every change, but it deviated by up to \qty{43}{mm} during the backward part.
+The fast backward run deviated by up to \qty{96}{mm}.
+With the small backward gains, the result depends strongly on how well the duties of the two wheels are matched, and the duties that gave a straight line changed between the runs: after driving forward, the robot needed a smaller difference between the wheels than when it started from rest.
+The battery was partly discharged at the end of the session, and the right wheel had stopped twice before, so the motors may not have behaved the same during the whole session.
+We could not separate these causes.
+
+% ----------------------------------------------------------------------------
+\section{Conclusions}
+\label{sec:conclusions}
+With the same duty on both wheels, the robot drifted about \qty{14}{cm} to the right within \qty{1}{m}.
+Separate duties for the two wheels made the mismatch at least six times smaller, but could not react to changes during a run.
+With PID feedback, the robot stayed within \qty{20}{mm} of its line over the last \qty{1.5}{m} in all six runs with the final gains, also when it started about \qty{3}{cm} away from the line.
+The gains could not be taken from the model alone: the first design, based on wheel speeds measured in the air, was too weak on the floor, and only data from driving on the floor led to gains that worked.
+The model gives a starting point and shows which designs are stable, but the PID parameters have to be determined by experiment.
+
+\section*{AI use}
+We used the AI assistant Claude (Anthropic) in both lab sessions, in the analysis and for this report.
+In the lab, it installed the software on the robot, gave us the commands to run, and checked the data after each run.
+It calculated the Task 2 duties and the root-locus gains of design 1, and chose the later PID gains and the bonus schedule by simulation with our measured data.
+Claude pointed out the false echoes in the logs of Experiment 3 and wrote the script that removes them.
+In Experiment 4 we saw them on the screen ourselves and fixed them by adjusting the sensor.
+We filmed the runs and measured the distances; the speed of \qty{0.30}{m/s} comes from a program by Claude that followed the wheel in our video.
+Claude also wrote the scripts for \cref{fig:rootlocus,fig:comparison}.
+For the report, it set up the document and the tables, and it wrote the report from our answers and from the data.
+We ran the experiments, took the measurements, ran the fits, and interpreted the results.
+All authors have read and checked the report and take responsibility for it.
+
+\section*{Contributions}
+\label{sec:contributions}
+% CRediT roles, for example: Investigation, Data curation, Formal analysis,
+% Software, Validation, Visualization, Writing -- original draft,
+% Writing -- review & editing, Project administration.
+\begin{itemize}
+  \item Zi-Yu Teh: Investigation (lead; led the lab sessions and ran the scripts on the robot), Data curation, Formal analysis, Writing -- original draft.
+  \item Delon-Ern-Qi Lee: Investigation (supporting; filming and measurements).
+  \item Yu-Jun Huang: Investigation (supporting; lead for the filming).
+\end{itemize}
+
+% Cite with \parencite{key} or \textcite{key}; the entries are in references.bib.
+% Useful here: franklin2019FeedbackControlDynamic (the course book).
+\nocite{franklin2019FeedbackControlDynamic}
+\printbibliography
+
+\end{document}

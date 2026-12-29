@@ -1,0 +1,116 @@
+{
+  "run_id": "R1_T3_run02_20261224_121810",
+  "robot": "R1",
+  "date": "2026-12-24T12:18:32",
+  "simulated": false,
+  "reason": "done",
+  "sequence": [
+    "F1:11"
+  ],
+  "schedule": {
+    "_comment": "Group 08, robot R1 (left m1, right m2). F1 feedforward from Experiment 3 Task 2 (base 0.60 on the right wheel, trim -0.021 on the left = wall-side wheel). Dead zones, gains and tau from Experiment 2. F1 PID gains from our root-locus design (zeta 0.7, Ts 4 s, poles -1.0 +- j1.02, v 0.26 m/s, k 19.3, 90 ms delay). Rows F2-B3 are still the R6 example (bonus only, not used in Task 3).",
+    "robot": "R1",
+    "wall_side": "L",
+    "d_ref_m": 0.3,
+    "dt": 0.06,
+    "stop_time": 0.5,
+    "dead_zone": {
+      "left_forward": 0.32,
+      "right_forward": 0.28,
+      "left_backward": 0.28,
+      "right_backward": 0.3
+    },
+    "rows": [
+      {
+        "name": "F1",
+        "speed": 17.1,
+        "duty_left": 0.579,
+        "duty_right": 0.6,
+        "kp": 0.438,
+        "ki": 0.094,
+        "kd": 0.412
+      },
+      {
+        "name": "F2",
+        "speed": 14.25,
+        "duty_left": 0.75,
+        "duty_right": 0.675,
+        "kp": 2.5,
+        "ki": 0.781,
+        "kd": 1.5
+      },
+      {
+        "name": "F3",
+        "speed": 17.812,
+        "duty_left": 0.844,
+        "duty_right": 0.769,
+        "kp": 3.125,
+        "ki": 1.221,
+        "kd": 1.5
+      },
+      {
+        "name": "B1",
+        "speed": -11.4,
+        "duty_left": -0.635,
+        "duty_right": -0.56,
+        "kp": 0.5,
+        "ki": 0.125,
+        "kd": 0.375
+      },
+      {
+        "name": "B2",
+        "speed": -14.25,
+        "duty_left": -0.71,
+        "duty_right": -0.635,
+        "kp": 0.625,
+        "ki": 0.195,
+        "kd": 0.375
+      },
+      {
+        "name": "B3",
+        "speed": -17.812,
+        "duty_left": -0.804,
+        "duty_right": -0.729,
+        "kp": 0.781,
+        "ki": 0.305,
+        "kd": 0.375
+      }
+    ],
+    "sim": {
+      "wheel_radius": 0.034,
+      "wheelbase": 0.105,
+      "sensor_ahead": 0.06,
+      "tau": 0.22,
+      "noise_mm": 3.0,
+      "left_forward": {
+        "gain": 66.1,
+        "dead_zone": 0.32
+      },
+      "left_backward": {
+        "gain": 66.1,
+        "dead_zone": 0.28
+      },
+      "right_forward": {
+        "gain": 53.4,
+        "dead_zone": 0.28
+      },
+      "right_backward": {
+        "gain": 53.4,
+        "dead_zone": 0.3
+      }
+    }
+  },
+  "pins": {
+    "trig": 19,
+    "echo": 21,
+    "led": null
+  },
+  "limits_mm": {
+    "near": 150.0,
+    "far": 450.0,
+    "start_tol": 60.0,
+    "min_valid": 200.0,
+    "offset": 0.0
+  },
+  "script": "straight_line_pi.py"
+}
