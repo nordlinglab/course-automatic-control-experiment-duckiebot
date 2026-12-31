@@ -1,7 +1,7 @@
 ---
 title: "Experiment 3: Driving Along a Wall Without Feedback (Tasks 1 and 2)"
 author: "Torbjörn E. M. Nordling"
-date: "2026-12-10"
+date: "2026-12-24"
 version: "0.1"
 license: "CC-BY-4.0"
 purpose: "Step-by-step protocol of Experiment 3, the first lab session of Experiments 3 and 4: the commands on the Pi and the laptop for Tasks 1 and 2, each with its reason, and the analysis of the drift."
@@ -66,7 +66,7 @@ A positive m (right wheel faster) turns the robot to the left.
 | `<REPO>` | Your clone of the repository on the laptop | |
 | `<BASE>` | Task 2: duty of the wheel **away from** the wall | `0.60` |
 | `<TRIM>` | Task 2: wall-side wheel duty minus `<BASE>` (may be negative) | `0.073` |
-| `<MAXT>` | Longest run in seconds; match it to your track (track length ÷ speed + 1 s) | `5` |
+| `<MAXT>` | Longest run in seconds; match it to your track (usable track length ÷ speed) | `5` |
 | `<SPEED_MPS>` | Forward speed of the robot in m/s, from the video | `0.38` |
 | `<B_M>` | Wheelbase b in m, between the wheel contact points | `0.10` |
 | `<L_M>` | Distance l of the sensor face ahead of the wheel axle, in m | `0.05` |
@@ -107,7 +107,7 @@ cd ~/exp3_4
 ```bash
 python3 hcsr04_test.py repeat --label motors_off_<DATE>
 ```
-*Why:* a 30-second noise check of the sensor at 300 mm before driving. Expected spread about 3–4 mm. If it is much larger, fix the sensor mounting first: every distance you log later carries this noise.
+*Why:* an 18-second noise check of the sensor at 300 mm before driving. Expected spread about 3–4 mm. If it is much larger, fix the sensor mounting first: every distance you log later carries this noise.
 
 ### 5.2 Measure the robot once
 
